@@ -175,6 +175,20 @@ is not necessarily an error — a query with no verified match may legitimately 
 
 ---
 
+## Works with any harness
+
+**Bring your own harness. CellMath governs memory and gates actions.**
+
+CellMath does not replace LangGraph, Claude Code, Cursor, or Pydantic AI. It sits underneath any MCP-compatible agent harness (<1,200 tokens, zero server-side LLM calls) to control what your agent remembers, trusts, and is allowed to execute:
+
+- **Low-risk lookup** (`vault_access`): Enforces `κ` confidence threshold & provenance before injecting context.
+- **High-risk state change** (`verify_safety` + Hard Gate): Physically blocks unverified or destructive actions with `HTTP 400` instead of relying on prompt warnings.
+- **Long-horizon tasks** (`vault_access`, `link_edge`): Tracks facts vs. hypotheses (`is_hypothesis`) and contradiction edges without blowing up your context window.
+
+See [`SKILL.md`](./SKILL.md) for a copy-pasteable client governance rule file you can drop into Claude Code, Cursor, or any agent project.
+
+---
+
 ## What the bridge does
 
 - Reads stdin line by line; each non-empty line must be one JSON-RPC 2.0 message.
