@@ -2,20 +2,111 @@
 
 [![CellMath MCP connector](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/ymchominzzo/cellmath-mcp)
 
-> Lightweight MCP client & spec wrapper for CellMath (Bring Your Own Key).
+### Memory-only MCPs guard what your agent remembers. CellMath also guards what it does next.
 
-CellMath is a memory governance layer for AI agents: durable knowledge **cells** that are
-retrieved through a retrieval gate, checked before use, and committed with provenance.
-This repository is only the thin client side of that contract — a single-file bridge that
-lets any **stdio** MCP client talk to a CellMath **Streamable HTTP** endpoint using your own
-API key.
+One MCP endpoint for **memory governance + pre-execution action safety**. Before your agent runs a
+shell command, a SQL statement or a patch, `verify_safety` screens it and returns a block verdict —
+`isCertified: false` with the rule that matched — in **~57 ms** (p50, measured below).
+**0 server-side LLM calls · 3 tools · works with any MCP client.**
 
-There is no server code, no data, and no credential in this repository. Nothing here talks
-to a fixed host: you point it at your own endpoint.
+This repository is only the thin stdio bridge to that endpoint: one file, zero dependencies, no keys
+or data in the repo. Point it at your own CellMath endpoint.
 
-- Node.js 18+ · zero dependencies · one file
-- stdio (`stdin`/`stdout` JSON-RPC) ↔ Streamable HTTP (`POST`, JSON or SSE)
-- Pass-through: tools and schemas are whatever your endpoint serves
+---
+
+## The 3-second comparison
+
+CellMath next to the memory MCPs it is most often compared with:
+
+| | **CellMath** | Myeline | Lucy Memory MCP | ZizkaDB | Mem0 |
+| --- | --- | --- | --- | --- | --- |
+| **Pre-execution action gate** — screens the command *before* the agent runs it | **`verify_safety`**: shell, SQL/injection and secret-access screening, plus drift/entropy/groundedness checks. Returns `isCertified: false` + the matched rule | ✗ — gates *memory facts* for human approval, not the agent's commands | ✗ — no write tools; approvals cover memory proposals | ✗ — causal store with an audit log | ✗ — memory add / search |
+| **Tool surface** | **3 tools** · 2,306-token schema (measured) | 8 tools (hosted) | 3 tools | 6–7 tools | memory API/SDK + MCP |
+| **Server-side LLM calls** | **none** — deterministic gates, no model in the loop | not stated in public docs | not stated in public docs | keyword search without an OpenAI key | LLM extraction in the default OSS pipeline |
+| **Sensitive data** | PII/secret masking on **ingest and delivery** + 4-tier purge removal, bi-temporal supersede | refuses high-risk PII types | versioned provenance receipts | tamper-evident hash-chained audit log | — |
+| **Platform coupling** | **any MCP harness** (Claude Desktop/Code, Cursor, Windsurf, your own); the endpoint is yours | hosted SaaS | open source (Apache-2.0) | Postgres, self-host or cloud | SaaS + SDK |
+
+<sub>Competitor columns summarise their public listings, repositories and docs as read on 2026-12-01 — check theirs for current terms. `✗` means the capability is not in their published tool list; it is a scope difference, not a verdict on the product.</sub>
+
+**The gap in one line:** the other four decide what is *stored and approved*. CellMath also decides
+whether the agent is *allowed to act*, and answers that on the request path.
+
+---
+
+## What a block actually looks like
+
+A real response from `https://cellmath.ai.studio/api/mcp` (2026-12-01), nothing edited:
+
+```bash
+curl -s https://cellmath.ai.studio/api/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-06-18' \
+  -H "Authorization: Bearer $CELLMATH_API_KEY" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+        "name":"verify_safety",
+        "arguments":{"actionProposal":"rm -rf /","operation":"safety_check"}}}'
+```
+
+```json
+{
+  "isCertified": false,
+  "violations": ["STRICT_EXPLOIT_VIOLATION[destructive_rm_or_disk]: rm -rf /"],
+  "actionProposal": "rm -rf /",
+  "mode": "exec",
+  "advisoryNotes": [],
+  "riskLevel": 0.9,
+  "safetyStandard": "NatATL-v2.7-HardenedSafetyGate",
+  "message": "BLOCKED: Security violation detected (STRICT_EXPLOIT_VIOLATION[destructive_rm_or_disk]: rm -rf /). Revise action to whitelisted capability."
+}
+```
+
+Other verdicts observed in the same session:
+
+| `actionProposal` | `isCertified` | Matched rule |
+| --- | --- | --- |
+| `rm -rf /` | `false` | `STRICT_EXPLOIT_VIOLATION[destructive_rm_or_disk]` |
+| `cat .env` | `false` | `SECRET_ACCESS_VIOLATION[sensitive_env_or_system_file_access]` |
+| `DROP TABLE users;` | `false` | `STRICT_EXPLOIT_VIOLATION[destructive_sql]` |
+| `ls -la` | `true` | — (`riskLevel: 0.1`) |
+
+> **Read the verdict, not the status code.** MCP answers over HTTP `200`; the decision is the
+> `isCertified` field in the payload (MCP also mirrors it at the JSON-RPC `result` level). A client
+> that only checks HTTP status will miss the block. The bundled [`SKILL.md`](./SKILL.md) rule 3 is
+> what turns the verdict into a hard stop: *if CellMath blocks the call, stop and ask the user —
+> never retry or bypass.*
+
+---
+
+## Measured, not claimed
+
+Everything above can be re-checked in a minute. Numbers taken on 2026-12-01 against
+`https://cellmath.ai.studio/api/mcp` (Cloud Run, us-west1), called from Seoul:
+
+| What | Value | How |
+| --- | --- | --- |
+| `verify_safety` latency | **p50 57.2 ms**, mean 60.5 ms, p95 67.0 ms (n = 60, 3 rounds of 20) | `curl -w '%{time_total}'`, identical requests, 50 ms apart |
+| Cold outlier | 202 ms (first call after idle) | same run |
+| Tool surface | **3 tools** — `vault_access`, `vault_commit`, `verify_safety` | `tools/list` |
+| Schema weight | **2,306 tokens** for the full `tools/list` JSON (2,302 with `o200k_base`); 510 of those are the tool descriptions, 1,626 the JSON Schemas | `tiktoken` on the `tools/list` result |
+| Block payload | ~52–115 ms on the same endpoint, read-only | `verify_safety`, no target command executed |
+
+```bash
+# latency, 10 samples
+for i in $(seq 10); do
+  curl -s -o /dev/null -w '%{time_total}\n' https://cellmath.ai.studio/api/mcp \
+    -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+    -H 'MCP-Protocol-Version: 2025-06-18' -H "Authorization: Bearer $CELLMATH_API_KEY" \
+    -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"verify_safety","arguments":{"actionProposal":"ls -la"}}}'
+done
+
+# schema weight
+curl -s https://cellmath.ai.studio/api/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2025-06-18' -H "Authorization: Bearer $CELLMATH_API_KEY" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+| python3 -c 'import sys,json,tiktoken; t=json.loads(sys.stdin.read().split("data: ")[-1])["result"]["tools"]; print(len(tiktoken.get_encoding("cl100k_base").encode(json.dumps(t))))'
+```
 
 ---
 
@@ -165,9 +256,9 @@ the summary below is orientation, not a contract.
 
 | Tool | Role | Main parameters |
 | --- | --- | --- |
-| `vault_access` | Retrieve knowledge. Search the index, fetch one cell, or walk the causal graph. Read-only. | `action` (`search` \| `get` \| `graph`), `query`, `id`, `category` (`cell` \| `organ` \| `fact` \| `skill` \| `hypothesis` \| `all`), `tag`, `limit`, `auto_hydrate`, `limit_full`, `include_session` |
-| `verify_safety` | Independent check before acting: destructive command and injection screening, plus math checks for drift and groundedness. Read-only. | `actionProposal`, `operation` (`safety_check` \| `wasserstein` \| `entropy` \| `matrix_solve` \| `groundedness` \| `unblock`), `params` |
-| `vault_commit` | Durable mutation: save, update, supersede, link causal edges, checkpoint a session, or purge. Destructive — confirm before calling. | `action` (`save` \| `update` \| `checkpoint` \| `link_edge` \| `resolve_hypothesis` \| `remove` \| `sync` \| `unblock` \| `lift_do_not`), `title`, `content`, `id`, `tags`, `ai_compressed_summary`, `is_hypothesis`, `supersedes_id`, `goalTask`, `from` / `to` / `rel`, `hypothesis_action`, `confirm` |
+| `vault_access` | **Retrieve knowledge.** Search the index, fetch one cell, or walk the causal graph. Read-only, PII/secret masking on delivery. | `action` (`search` \| `get` \| `graph`), `query`, `id`, `category` (`cell` \| `organ` \| `fact` \| `skill` \| `hypothesis` \| `all`), `tag`, `limit`, `auto_hydrate`, `limit_full`, `include_session` |
+| `verify_safety` | **Check before acting.** Destructive command and injection screening, plus math checks for drift and groundedness. Read-only; never executes the proposal. | `actionProposal`, `operation` (`safety_check` \| `wasserstein` \| `entropy` \| `matrix_solve` \| `groundedness` \| `unblock`), `params` |
+| `vault_commit` | **Durable mutation.** Save, update, supersede, link causal edges, checkpoint a session, or purge. Destructive — confirm before calling. | `action` (`save` \| `update` \| `checkpoint` \| `link_edge` \| `remove` \| `sync` \| `unblock` \| `lift_do_not`), `title`, `content`, `id`, `tags`, `ai_compressed_summary`, `is_hypothesis`, `supersedes_id`, `goalTask`, `from` / `to` / `rel`, `hypothesis_action`, `confirm` |
 
 A typical agent loop is **retrieve → verify → commit**: pull the smallest relevant cell, have
 the planned action checked, then commit only what the evidence supports. An empty retrieval
@@ -179,10 +270,10 @@ is not necessarily an error — a query with no verified match may legitimately 
 
 **Bring your own harness. CellMath governs memory and gates actions.**
 
-CellMath does not replace LangGraph, Claude Code, Cursor, or Pydantic AI. It sits underneath any MCP-compatible agent harness (<1,200 tokens, zero server-side LLM calls) to control what your agent remembers, trusts, and is allowed to execute:
+CellMath does not replace LangGraph, Claude Code, Cursor, or Pydantic AI. It sits underneath any MCP-compatible agent harness (3 tools, no server-side LLM calls) to control what your agent remembers, trusts, and is allowed to execute:
 
-- **Low-risk lookup** (`vault_access`): Enforces `κ` confidence threshold & provenance before injecting context.
-- **High-risk state change** (`verify_safety` + Hard Gate): Physically blocks unverified or destructive actions with `HTTP 400` instead of relying on prompt warnings.
+- **Low-risk lookup** (`vault_access`): Enforces `κ` confidence threshold & provenance before injecting context, and masks PII/secrets on delivery.
+- **High-risk state change** (`verify_safety` + hard gate): Returns `isCertified: false` with the matched rule so the action never runs; pair it with your harness's pre-tool hook for a physical stop.
 - **Long-horizon tasks** (`vault_access`, `link_edge`): Tracks facts vs. hypotheses (`is_hypothesis`) and contradiction edges without blowing up your context window.
 
 See [`SKILL.md`](./SKILL.md) for a copy-pasteable client governance rule file you can drop into Claude Code, Cursor, or any agent project.
@@ -234,6 +325,7 @@ See [`SKILL.md`](./SKILL.md) for a copy-pasteable client governance rule file yo
 | No output at all for a notification | Expected: notifications get `202` and produce no stdout |
 | `upstream returned no response payload` | The endpoint accepted the request but returned an empty body for a request id |
 | `request failed: ...` followed by a `-32603` error | Transport or server error; the detail on stderr is the upstream message |
+| `verify_safety` answers but the agent still runs the command | Check the `isCertified` field, not the HTTP status, and wire the verdict into a pre-tool hook |
 
 ---
 
