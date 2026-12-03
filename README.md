@@ -177,6 +177,21 @@ returning loosely related cells instead.
 It is one endpoint, one run, a hand-written corpus and question set with labels we assigned in
 advance, and the saving scales with corpus size.
 
+**Why the saving grows with use.** Ingest and retrieval cost in opposite directions, and that
+asymmetry is the point. `vault_commit` is a one-time ingest cost — ≈2,315 response tokens per
+commit — paid once per document and never again. `search` and `get` are bounded per turn: a response
+carries the cells `limit` returns, not the size of what the vault holds, so a question does not cost
+more merely because the vault grew. The result is therefore a curve, not a single number. From a
+cold start, in a short or write-heavy session, ingest is most of what you spend and the net gain is
+modest — the **16.0%** over 15 turns above, break-even at **9.6 turns** two-step and **6.0 turns**
+search-only.
+Across a longer-running project that ingest is paid once and then reused, retrieval-only turns
+dominate what the session costs, and the gap over replaying full context widens turn by turn —
+**44.5%–70.9%** per retrieval turn at the 10,231-token corpus measured here. The direction is
+structural (per-turn retrieval cost does not track stored text, while the baseline does), but **the
+larger-corpus curve itself was not measured in this 18-document run**; only the 10.2k-token point in
+the table above is a measurement.
+
 **Reproduce it** — one run takes about 30 seconds and deletes every cell it created:
 
 ```bash
