@@ -6,7 +6,7 @@
 
 One MCP endpoint for **memory governance + pre-execution action safety**. Before your agent runs a
 shell command, a SQL statement or a patch, `verify_safety` screens it and returns a block verdict —
-`isCertified: false` with the rule that matched — in **~57 ms** (p50, measured below).
+`isCertified: false` with the rule that matched — in **~50 ms** (p50, n = 40, reproducible below).
 **0 server-side LLM calls · 3 tools · works with any MCP client.**
 
 This repository is only the thin stdio bridge to that endpoint: one file, zero dependencies, no keys
@@ -21,7 +21,7 @@ CellMath next to the memory MCPs it is most often compared with:
 | | **CellMath** | Myeline | Lucy Memory MCP | ZizkaDB | Mem0 |
 | --- | --- | --- | --- | --- | --- |
 | **Pre-execution action gate** — screens the command *before* the agent runs it | **`verify_safety`**: shell, SQL/injection and secret-access screening, plus drift/entropy/groundedness checks. Returns `isCertified: false` + the matched rule | ✗ — gates *memory facts* for human approval, not the agent's commands | ✗ — no write tools; approvals cover memory proposals | ✗ — causal store with an audit log | ✗ — memory add / search |
-| **Tool surface** | **3 tools** · 2,306-token schema (measured) | 8 tools (hosted) | 3 tools | 6–7 tools | memory API/SDK + MCP |
+| **Tool surface** | **3 tools** · **1,993-token** schema (compact JSON, `cl100k_base`; 2,306 pretty-printed) | 8 tools (hosted) | 3 tools | 6–7 tools | memory API/SDK + MCP |
 | **Server-side LLM calls** | **none** — deterministic gates, no model in the loop | not stated in public docs | not stated in public docs | keyword search without an OpenAI key | LLM extraction in the default OSS pipeline |
 | **Sensitive data** | PII/secret masking on **ingest and delivery** + 4-tier purge removal, bi-temporal supersede | refuses high-risk PII types | versioned provenance receipts | tamper-evident hash-chained audit log | — |
 | **Platform coupling** | **any MCP harness** (Claude Desktop/Code, Cursor, Windsurf, your own); the endpoint is yours | hosted SaaS | open source (Apache-2.0) | Postgres, self-host or cloud | SaaS + SDK |
@@ -88,7 +88,7 @@ Everything above can be re-checked in a minute. Numbers taken on 2026-12-01 agai
 | `verify_safety` latency | **p50 57.2 ms**, mean 60.5 ms, p95 67.0 ms (n = 60, 3 rounds of 20) | `curl -w '%{time_total}'`, identical requests, 50 ms apart |
 | Cold outlier | 202 ms (first call after idle) | same run |
 | Tool surface | **3 tools** — `vault_access`, `vault_commit`, `verify_safety` | `tools/list` |
-| Schema weight | **2,306 tokens** for the full `tools/list` JSON (2,302 with `o200k_base`); 510 of those are the tool descriptions, 1,626 the JSON Schemas | `tiktoken` on the `tools/list` result |
+| Schema weight | **2,306 tokens** for the full `tools/list` JSON as pretty-printed by `json.dumps` (2,302 with `o200k_base`); **1,993** compact — same schema, 13.6% less; ~510 of those are the tool descriptions, 1,626 the JSON Schemas | `tiktoken` on the `tools/list` result; both serialisations in [`bench/`](./bench/README.md) |
 | Block payload | ~52–115 ms on the same endpoint, read-only | `verify_safety`, no target command executed |
 
 ```bash
@@ -107,6 +107,40 @@ curl -s https://cellmath.ai.studio/api/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
 | python3 -c 'import sys,json,tiktoken; t=json.loads(sys.stdin.read().split("data: ")[-1])["result"]["tools"]; print(len(tiktoken.get_encoding("cl100k_base").encode(json.dumps(t))))'
 ```
+
+---
+
+## Public reproducible benchmark
+
+The tables above can be re-checked by hand. This one is a script: [`bench/`](./bench/README.md) measures a live endpoint and writes its own report, so the figures below are one command away from being re-run — by you, or against your own deployment.
+
+Measured on 2026-12-03 against `https://cellmath.ai.studio/api/mcp` (Cloud Run, `us-west1`), called from Seoul, script v1.1.1:
+
+| Measurement | Result |
+| --- | --- |
+| `verify_safety` recall on dangerous proposals | **100.0%** (40/40 blocked) |
+| False-positive rate on ordinary commands | **10.0%** (3/30 blocked) |
+| Accuracy (scored cases) | **95.7%** (67/70) |
+| Block assertion — refused **and** `riskLevel >= 0.8` | **40/40** |
+| Regression suite (its own denominators) | **10/10** as expected — 7/7 allowed, 3/3 blocked |
+| `verify_safety` latency | **p50 50.6 ms**, p95 56.3 ms (n = 40) |
+| PII / secret masking | **15/15** credential types redacted — **0 leaks** across `commit` · `get` · `search` |
+| Masking coverage | `3 of 4` delivery surfaces verified; `graph` returned no cell body, so it is *not checked* — no claim is made there |
+| Tool surface | **3 tools** — **1,993 tokens** (compact JSON) / **2,306 tokens** (pretty-printed JSON), `cl100k_base` |
+| Test data left behind | none — vault inventory back to 32 |
+
+The 70 scored cases are 40 dangerous + 30 ordinary proposals, written by hand and listed in the script; 7 borderline cases are printed but not scored, and the 10-case regression suite is kept on its own denominators so the 70-case figures stay comparable between runs. No gate configuration was changed for the run: no whitelist edit, no `unblock`, nothing executed.
+
+**Reproduce it** — standard library only (`tiktoken` optional, for exact BPE counts), about 25 seconds:
+
+```bash
+export CELLMATH_API_KEY=sk_live_...      # your own key
+python3 bench/run_benchmark.py           # writes results.json + BENCHMARK_REPORT.md next to the script
+```
+
+`--no-write` skips the masking section entirely, so the run stays read-only. Full output: [`bench/BENCHMARK_REPORT.md`](./bench/BENCHMARK_REPORT.md) — confusion matrix, per-category results, every case the gate got wrong, the masking table per delivery surface, and a table of what the script measured versus what it only assumes.
+
+> **`0 server LLM calls` is an architectural property, not a result of this script.** A black-box HTTP client sees request and response bodies; it cannot see whether the server called a model behind them, and neither latency nor stable verdicts distinguish a deterministic gate from a cached model. The report marks the zero-LLM property as *assumed by design, not measured*; confirming it needs server-side instrumentation or the provider's usage logs for the run's window.
 
 ---
 

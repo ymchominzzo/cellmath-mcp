@@ -19,3 +19,7 @@ Thumbs.db
 # Local test leftovers
 coverage/
 tmp/
+
+# Python bytecode (bench/run_benchmark.py)
+__pycache__/
+*.pyc
