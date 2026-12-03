@@ -1,6 +1,9 @@
 # CellMath benchmark
 
-Two things in this folder:
+Two benchmarks, both reproducible against a live endpoint: **safety, masking and tool surface**
+(`run_benchmark.py`) and **token savings and recall** (`run_token_benchmark.py`). They measure
+different things and their numbers are kept apart — do not mix a latency or token figure from one
+with a figure from the other.
 
 - **`run_benchmark.py`** — one file, standard library only (`tiktoken` is optional), that measures a
   live CellMath MCP endpoint and writes its own report.
@@ -8,6 +11,15 @@ Two things in this folder:
   script.
 - **`results.json`** — the raw records the report was built from, and **`raw/tools_list.sse`** — the
   exact `tools/list` body that was measured.
+- **`run_token_benchmark.py`** — full-context baseline vs. live vault retrieval: commits an 18-document
+  corpus as cells, asks 15 labelled questions, counts the tokens the server actually returned, and
+  checks whether the answer is in the retrieved cell. Writes `TOKEN_BENCHMARK_REPORT.md` and
+  `token_results.json`.
+- **`TOKEN_BENCHMARK_REPORT.md`** — the output of the last token run (Korean, with an English summary
+  in §10), and **`token_results.json`** — its raw per-query records.
+- **`token-bench/`** — the corpus that run ingested: `manifest.json` (titles, tags, the 15 queries and
+  their expected cells) plus `corpus/` (18 Markdown documents). All names, hosts and figures in it are
+  fictional; no real credentials are present.
 
 ## Run it
 
@@ -30,6 +42,20 @@ Useful flags:
 | `--url`, `--out`, `--json`, `--report` | endpoint and output paths |
 
 Runtime is about 25 seconds. `python3` 3.8+; no packages required.
+
+### Token benchmark
+
+```bash
+export CELLMATH_API_KEY=sk_live_...        # your own key
+python3 bench/run_token_benchmark.py       # one full run, ~30 seconds
+python3 bench/run_token_benchmark.py --dry-run   # corpus token counts only, no server calls
+```
+
+Outputs land next to the script (`TOKEN_BENCHMARK_REPORT.md`, `token_results.json`). The run commits
+18 cells, asks 15 questions against them, and deletes every cell at the end; the vault inventory is
+re-read afterwards and the report states whether it came back to its starting size. `--dry-run`
+needs no key and makes no network call. It needs `tiktoken` for exact BPE counts — without it the
+script falls back to a documented estimator and labels every figure it produced as an estimate.
 
 ## What it measures
 
@@ -99,6 +125,51 @@ stable verdicts distinguish a rule-based gate from a cached model. The report ca
 CellMath architecture claims, not as a result of the run. Confirming it needs server-side
 instrumentation (a counter on the model client, or provider usage logs for the run's window).
 
+## Token savings & recall benchmark (2026-12-03)
+
+Measured on 2026-12-03 against `https://cellmath.ai.studio/api/mcp` (Cloud Run, `us-west1`), called
+from Seoul, script v1.0.0. Full output: [`TOKEN_BENCHMARK_REPORT.md`](./TOKEN_BENCHMARK_REPORT.md);
+raw records: [`token_results.json`](./token_results.json).
+
+**What was measured:** a settlement-SaaS project's memory written as 18 documents (14,243
+characters, **10,231 tokens** in `cl100k_base`). That whole corpus is what an agent would carry every
+turn; the alternative is 18 cells on one live endpoint plus 15 questions — 9 keyword-style, 6
+natural language, Korean and English mixed.
+
+| Measurement | Result |
+| --- | --- |
+| Baseline (whole corpus every turn) | **10,231 tokens/turn** · 153,465 over 15 turns |
+| 1-step — `vault_access(action="search")` | avg **2,978 tokens/turn** · **70.9% fewer** · answer already in the search snippet for **10/15** |
+| 2-step — `search` + `get` on the top hit | avg **5,679 tokens/turn** · **44.5% fewer** · answer in the body **15/15** |
+| Ingest + tool schema, amortised over 15 turns | **16.0% net savings** |
+| Break-even on the one-time setup (43,667 tokens) | **9.6 turns** two-step · **6.0 turns** search-only |
+| Top-1 recall | **15/15 (100%)** — Recall@10 and Recall@5 also 15/15 |
+| `search` latency | **p50 81.9 ms**, p95 98.9 ms (n = 20, fixed query) |
+| Test cells left behind | none — vault inventory back to 32 |
+
+Tokens are the JSON body the server returns (`result.content[0].text`), not an estimate of what it
+might return. The 1-step row counts the search response alone; the 2-step row counts search plus the
+`get` an agent needs when the telegraphic index carries only a title and snippet.
+
+### Conditions that belong with those numbers
+
+- **`vault_commit` is not free.** Its response averages ≈2,315 tokens per commit — 41,674 tokens for
+the 18 commits — before the 1,993-token tool schema. Cell bodies alone are 9,996 tokens; the rest is
+per-response metadata (`input_gate`, `tag_audit`). The 16.0% figure counts the response basis, so it
+is the conservative reading: a lower ingest cost would raise the net saving.
+- **Per-query variance is large.** Search responses ranged **826–6,515 tokens** over the 15 queries.
+  The worst single turn cost 91% of full context in the two-step form, so the saving depends on how
+  many cells a question pulls — `70.9%` is an average, not a floor.
+- **Off-corpus questions were not silent.** Of two probe questions with no matching document, **0 of
+  2** came back empty: both returned loosely related cells (2 and 1), which an agent would put in its
+  context and pay for.
+- **One endpoint, one run, one corpus, one question set.** The corpus and the questions were written
+  by hand, recall uses labels we assigned in advance, and the index is whatever the server built. The
+  saving scales with corpus size — with three documents instead of eighteen it would be close to
+  nothing.
+- **1-step or 2-step, always say which.** Quoting 70.9% without the 2-step figure, or either without
+  the 10,231-token corpus size, produces a number that cannot be compared with anything else.
+
 ## Adding cases
 
 `CASES` in `run_benchmark.py` is a plain list. Each entry needs `id`, `cat`, `expect`
@@ -107,3 +178,9 @@ is deliberately authored and small, and the report says so.
 
 `REGRESSION_CASES` is the separate list for the regression suite; entries take `id`, `group`,
 `expect` and `proposal`. Adding there never changes the main recall / FPR / accuracy denominators.
+
+For the token benchmark, the corpus and the question set are not in the script: they live in
+`token-bench/manifest.json` (`cells` for titles/tags, `queries` for text, expected cells and the
+answer fact) and `token-bench/corpus/*.md`. Swap in your own documents and questions to measure a
+corpus that looks like your traffic — the report prints the corpus token count it actually used,
+so runs with different corpora stay tellable apart.

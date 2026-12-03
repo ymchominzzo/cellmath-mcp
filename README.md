@@ -144,6 +144,53 @@ python3 bench/run_benchmark.py           # writes results.json + BENCHMARK_REPOR
 
 ---
 
+## Token savings & recall benchmark (2026-12-03)
+
+A different question from the table above: not what the gate decides, but what **remembering** costs.
+Can an agent carry a project's memory without carrying the whole project? Same endpoint, same day,
+separate script ([`bench/run_token_benchmark.py`](./bench/run_token_benchmark.py)), so none of these
+figures should be read together with the gate latency or safety numbers above.
+
+18 documents of a settlement-SaaS project (14,243 characters, **10,231 tokens** in `cl100k_base`) were
+committed as 18 cells; then 15 questions — 9 keyword-style, 6 natural language, Korean and English
+mixed — were asked through `vault_access(search)`. Tokens are the JSON body the server returned.
+
+| Measurement | Result |
+| --- | --- |
+| Baseline (whole corpus every turn) | **10,231 tokens/turn** · 153,465 over 15 turns |
+| 1-step — `vault_access(action="search")` | avg **2,978 tokens/turn** · **70.9% fewer** · answer already in the search snippet for **10/15** |
+| 2-step — `search` + `get` on the top hit | avg **5,679 tokens/turn** · **44.5% fewer** · answer in the body **15/15** |
+| Ingest + tool schema, amortised over 15 turns | **16.0% net savings** |
+| Break-even on the one-time setup (43,667 tokens) | **9.6 turns** two-step · **6.0 turns** search-only |
+| Top-1 recall | **15/15 (100%)** — Recall@10 and Recall@5 also 15/15 |
+| `search` latency | **p50 81.9 ms**, p95 98.9 ms (n = 20, fixed query) |
+| Test cells left behind | none — vault inventory back to 32 |
+
+**The conditions that belong with it.** The index is telegraphic, so a question usually needs one
+`get` after the search — the 70.9% is the 1-step figure and 44.5% is what an answering agent actually
+pays. `vault_commit` is not free either: its response averages ≈2,315 tokens per commit (41,674 tokens
+for 18 commits) before the 1,993-token schema, which is why the 15-turn, cost-included figure is
+**16.0%** and the break-even is **9.6 turns**. Per-query variance is wide — search responses ranged
+**826–6,515 tokens**, and the worst single turn cost 91% of full context. Two questions with no
+matching document in the corpus were **not** answered with silence — 0 of 2 came back empty, each
+returning loosely related cells instead.
+It is one endpoint, one run, a hand-written corpus and question set with labels we assigned in
+advance, and the saving scales with corpus size.
+
+**Reproduce it** — one run takes about 30 seconds and deletes every cell it created:
+
+```bash
+export CELLMATH_API_KEY=sk_live_...      # your own key
+python3 bench/run_token_benchmark.py     # writes TOKEN_BENCHMARK_REPORT.md + token_results.json
+```
+
+Full output: [`bench/TOKEN_BENCHMARK_REPORT.md`](./bench/TOKEN_BENCHMARK_REPORT.md) — per-query table,
+token layers by counting method, break-even arithmetic, the answer-quality checks, the `limit`
+sensitivity series and an English summary in §10. Raw records:
+[`bench/token_results.json`](./bench/token_results.json); corpus: [`bench/token-bench/`](./bench/token-bench/).
+
+---
+
 ## Quick start
 
 ```bash
