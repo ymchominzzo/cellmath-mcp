@@ -110,8 +110,8 @@ assumed by design.
   the binary is not in the Zero-Trust whitelist, whatever its arguments. Practical FPR depends on
   whitelist coverage more than on rule quality.
 - **Unrecognised command shapes are not string-checked.** When nothing matches a known shape the gate
-  answers in `plan` mode without examining the string (0 of 7 dangerous cases took that path in the
-  measured run).
+  answers in `plan` mode without examining the string — in the measured run 0 of the 7 dangerous cases
+  that reached that path were caught.
 - **Token savings scale with corpus size and query shape.** One 10.2k-token corpus, 15 hand-written
   questions with oracle labels, one run. Per-query search responses ranged 826–6,515 tokens, and the
   worst single two-step turn cost 91% of replaying the whole corpus — cite the 44.5% two-step figure,
