@@ -12,6 +12,10 @@ shell command, a SQL statement or a patch, `verify_safety` screens it and return
 This repository is only the thin stdio bridge to that endpoint: one file, zero dependencies, no keys
 or data in the repo. Point it at your own CellMath endpoint.
 
+**For agents:** [`SKILL.md`](./SKILL.md) is a drop-in skill file — when to use CellMath, the one-line
+setup, the three tools, the rules to follow, and the measured figures with their limits.
+[`llms.txt`](./llms.txt) is a compact index of this repository for crawlers.
+
 ---
 
 ## The 3-second comparison
