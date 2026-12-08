@@ -6,8 +6,9 @@ description: Durable agent memory plus a pre-execution safety gate, served over 
 # CellMath
 
 CellMath is a hosted MCP endpoint for **memory governance + pre-execution action safety**. This
-repository is only the thin stdio bridge to that endpoint — one file, zero dependencies, no keys or
-data in the repo. The endpoint is yours; you point the bridge at it with your own API key.
+repository is the thin stdio bridge to that endpoint plus a one-line installer for MCP clients —
+two small files, zero dependencies, no keys or data in the repo. The endpoint is yours; you point the
+bridge at it with your own API key.
 
 - Product / keys: <https://cellmath.ai.studio>
 - Human-readable overview and live examples: [`README.md`](./README.md)
@@ -33,6 +34,19 @@ The endpoint is Streamable HTTP; the same two headers work from any MCP client:
 ```json
 {"mcpServers":{"cellmath":{"type":"streamable-http","url":"https://<your-endpoint>/api/mcp","headers":{"Authorization":"Bearer sk_live_<key>","Accept":"application/json, text/event-stream","MCP-Protocol-Version":"2025-06-18"}}}}
 ```
+
+Or let the package write that entry into every client it finds (Claude Code, Cursor, Gemini CLI,
+Windsurf, VS Code Copilot, Claude Desktop), with a `.bak` of each file it touches:
+
+```bash
+npx github:ymchominzzo/cellmath-mcp connect
+npx github:ymchominzzo/cellmath-mcp status      # what is connected
+npx github:ymchominzzo/cellmath-mcp disconnect   # remove only the cellmath entry
+```
+
+Add `--dry-run` to see the planned changes without writing, `--api-key sk_live_<key>` to use a bearer
+key instead of the OAuth sign-in, and `--target cursor,gemini-cli` to limit the run. Details:
+[`README.md` § Connect in one line](./README.md#connect-in-one-line).
 
 Clients that launch a command instead can run the bundled bridge:
 

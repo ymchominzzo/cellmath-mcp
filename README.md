@@ -9,12 +9,25 @@ shell command, a SQL statement or a patch, `verify_safety` screens it and return
 `isCertified: false` with the rule that matched — in **~50 ms** (p50, n = 40, reproducible below).
 **0 server-side LLM calls · 3 tools · works with any MCP client.**
 
-This repository is only the thin stdio bridge to that endpoint: one file, zero dependencies, no keys
-or data in the repo. Point it at your own CellMath endpoint.
+This repository is a thin stdio bridge to that endpoint plus a one-line installer for MCP clients:
+two small files, zero dependencies, no keys or data in the repo. Point it at your own CellMath endpoint.
 
 **For agents:** [`SKILL.md`](./SKILL.md) is a drop-in skill file — when to use CellMath, the one-line
 setup, the three tools, the rules to follow, and the measured figures with their limits.
 [`llms.txt`](./llms.txt) is a compact index of this repository for crawlers.
+
+### One-line setup
+
+```bash
+npx github:ymchominzzo/cellmath-mcp connect
+```
+
+That is the whole install. `connect` finds the MCP clients on your machine — Claude Code, Cursor,
+Gemini CLI, Windsurf, VS Code Copilot, Claude Desktop — and writes one `cellmath` entry into each
+one's config file, leaving every server already configured there untouched and backing the file up
+as `<file>.bak` first. `status` shows what is connected, `disconnect` removes just that entry, and
+`--dry-run` writes nothing. Details and the exact files: [Connect in one line](#connect-in-one-line).
+(Once published to npm, the same command is `npx cellmath-mcp connect`.)
 
 ---
 
@@ -262,10 +275,74 @@ exits with status 1 before any network call is made.
 
 ---
 
+## Connect in one line
+
+The package installs itself into the clients it finds. No clone, no absolute paths, no JSON editing:
+
+```bash
+npx github:ymchominzzo/cellmath-mcp connect     # straight from this repository
+npx cellmath-mcp connect                        # once published to npm
+```
+
+For every client it finds it prints the config file, the transport, the action and the backup — one
+block like this each:
+
+```text
+cellmath-mcp connect
+  endpoint : https://cellmath.ai.studio/api/mcp
+  auth     : OAuth 2.1 (the client signs in in the browser)
+
+  Claude Code: ~/.claude.json
+      transport : user scope — every project
+      action    : added cellmath
+      backup    : ~/.claude.json.bak
+```
+
+| Client | File it writes | Entry written | Transport |
+| --- | --- | --- | --- |
+| Claude Code | `~/.claude.json` (user scope, `mcpServers`) | `type: "http"` + `url` | Streamable HTTP, OAuth |
+| Cursor | `~/.cursor/mcp.json` (`mcpServers`) | `url` | Streamable HTTP, OAuth |
+| Gemini CLI | `~/.gemini/settings.json` (`mcpServers`) | `httpUrl` (Gemini reads `url` as SSE) | Streamable HTTP, OAuth |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json`, else `~/.config/devin/mcp_config.json` (`mcpServers`) | `serverUrl` | Streamable HTTP, OAuth |
+| VS Code Copilot | `Code/User/mcp.json` (`servers`), else Insiders, else `~/.copilot/mcp-config.json` (`mcpServers`) | `type: "http"` + `url` | Streamable HTTP, OAuth |
+| Claude Desktop | `claude_desktop_config.json` (`mcpServers`) | `command: npx -y mcp-remote <url>` — see below | stdio shim, OAuth in the browser |
+
+The table lists macOS and Linux paths; on Windows `~` is `%USERPROFILE%`, and Claude Desktop and
+VS Code live under `%APPDATA%`. A client that is installed but has no config file yet gets one
+created with only the `cellmath` entry.
+
+| Command | What it does |
+| --- | --- |
+| `connect` | adds the `cellmath` entry to every client found |
+| `status` | a table of the clients found, their config file, whether `cellmath` is connected and to which endpoint |
+| `disconnect` | removes only the `cellmath` entry, backing each file up first |
+| `--dry-run` | prints the planned file and entry for every client, writes nothing |
+| `--api-key sk_live_...` | sends `Authorization: Bearer <key>` instead of the OAuth sign-in (the key is then stored in those config files) |
+| `--url <endpoint>` | a different endpoint (default `https://cellmath.ai.studio/api/mcp`; `CELLMATH_MCP_URL` is honoured too) |
+| `--target cursor,gemini-cli` | restrict to these clients: `claude-code`, `cursor`, `gemini-cli`, `windsurf`, `vscode`, `claude-desktop` |
+
+**What it will not do.** It never replaces a config file: only the one `cellmath` key inside
+`mcpServers` (or `servers`) is added or removed, and the rest of the document is written back with
+the file's own indentation. A file that does not parse as JSON is reported and left exactly as it
+was; so is an `mcpServers` that is not an object. Before any rewrite the previous file is copied to
+`<file>.bak` (one backup per file — the state just before the last command). Running `connect` twice
+changes nothing, and creates no second backup.
+
+**Quit the client first.** A running app can rewrite its config from memory and drop the new entry.
+
+**Claude Desktop needs the shim.** `claude_desktop_config.json` is stdio-only — a `url` written there
+is discarded when the app loads the file — so `connect` registers the official `mcp-remote` stdio
+bridge (`npx -y mcp-remote https://cellmath.ai.studio/api/mcp`), which completes the OAuth sign-in in
+your browser on first launch. To avoid the local process entirely, add
+`https://cellmath.ai.studio/api/mcp` as a custom connector under Settings → Connectors instead, and
+skip `--target claude-desktop` when you run `connect`.
+
+---
+
 ## Client setup
 
-Most desktop MCP clients expect a **command** they can launch. Use `node` with the absolute
-path to `index.js`, and pass the two variables in an `env` block.
+`connect` above writes the same entries for you. The sections below are the manual form, kept for
+clients configured by hand or by a provisioning script.
 
 ### Claude Desktop
 

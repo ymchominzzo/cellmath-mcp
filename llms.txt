@@ -1,6 +1,6 @@
 # CellMath MCP
 
-> CellMath is a hosted MCP endpoint for AI agent memory governance and pre-execution action safety. It exposes 3 tools — `vault_access` (retrieve cells), `vault_commit` (durable mutation) and `verify_safety` (screen a shell/SQL/patch action before it runs and answer `isCertified: false` with the matched rule). This repository is only the thin stdio bridge to that endpoint: one file, zero dependencies, no keys or data. Bring your own key.
+> CellMath is a hosted MCP endpoint for AI agent memory governance and pre-execution action safety. It exposes 3 tools — `vault_access` (retrieve cells), `vault_commit` (durable mutation) and `verify_safety` (screen a shell/SQL/patch action before it runs and answer `isCertified: false` with the matched rule). This repository is the thin stdio bridge to that endpoint plus a one-line installer for MCP clients: two small files, zero dependencies, no keys or data. Bring your own key.
 
 ## Start here
 

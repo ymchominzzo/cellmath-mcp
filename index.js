@@ -16,6 +16,15 @@
 
 import { createInterface } from 'node:readline';
 
+// `connect` / `disconnect` / `status` / `--help` are handled by cli.js. With no argument —
+// how every MCP client launches this package — the stdio bridge below runs exactly as before.
+if (process.argv[2] !== undefined) {
+  const cli = await import('./cli.js');
+  if (cli.COMMANDS.has(process.argv[2])) {
+    process.exit(await cli.run(process.argv.slice(2)));
+  }
+}
+
 const PROTOCOL_VERSION = '2025-06-18';
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_ERROR_BODY = 500;
