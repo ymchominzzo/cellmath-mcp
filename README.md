@@ -2,6 +2,10 @@
 
 [![CellMath MCP connector](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/ymchominzzo/cellmath-mcp)
 
+**Hosted endpoint** `https://cellmath.ai.studio/api/mcp` · **OAuth 2.1 with Dynamic Client Registration** — the client registers itself and signs you in, no key to paste · **1-line install** · **3 tools** · **0 server-side LLM calls by design**
+
+Listed as [`io.github.ymchominzzo/cellmath`](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath) on Glama and in the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.ymchominzzo/cellmath).
+
 ### Memory-only MCPs guard what your agent remembers. CellMath also guards what it does next.
 
 One MCP endpoint for **memory governance + pre-execution action safety**. Before your agent runs a
@@ -19,10 +23,15 @@ setup, the three tools, the rules to follow, and the measured figures with their
 ### One-line setup
 
 ```bash
-npx github:ymchominzzo/cellmath-mcp connect
+npx -y github:ymchominzzo/cellmath-mcp connect
 ```
 
-That is the whole install. `connect` finds the MCP clients on your machine — Claude Code, Cursor,
+That is the whole install. It writes the hosted endpoint `https://cellmath.ai.studio/api/mcp`, and
+the client's first launch signs in through OAuth 2.1 — the client registers itself with the server's
+Dynamic Client Registration endpoint, so there is no key to paste and no secret in any config file.
+`--api-key sk_live_...` writes a bearer key instead; `--url` points at your own deployment.
+
+`connect` finds the MCP clients on your machine — Claude Code, Cursor,
 Gemini CLI, Windsurf, VS Code Copilot, Claude Desktop — and writes one `cellmath` entry into each
 one's config file, leaving every server already configured there untouched and backing the file up
 as `<file>.bak` first. `status` shows what is connected, `disconnect` removes just that entry, and
@@ -280,8 +289,8 @@ exits with status 1 before any network call is made.
 The package installs itself into the clients it finds. No clone, no absolute paths, no JSON editing:
 
 ```bash
-npx github:ymchominzzo/cellmath-mcp connect     # straight from this repository
-npx cellmath-mcp connect                        # once published to npm
+npx -y github:ymchominzzo/cellmath-mcp connect  # straight from this repository
+npx -y cellmath-mcp connect                     # once published to npm
 ```
 
 For every client it finds it prints the config file, the transport, the action and the backup — one
@@ -306,6 +315,15 @@ cellmath-mcp connect
 | Windsurf | `~/.codeium/windsurf/mcp_config.json`, else `~/.config/devin/mcp_config.json` (`mcpServers`) | `serverUrl` | Streamable HTTP, OAuth |
 | VS Code Copilot | `Code/User/mcp.json` (`servers`), else Insiders, else `~/.copilot/mcp-config.json` (`mcpServers`) | `type: "http"` + `url` | Streamable HTTP, OAuth |
 | Claude Desktop | `claude_desktop_config.json` (`mcpServers`) | `command: npx -y mcp-remote <url>` — see below | stdio shim, OAuth in the browser |
+
+**How the OAuth sign-in works.** `connect` writes the URL only, never a credential. On first launch
+the client reads the `401` challenge from the endpoint, follows `WWW-Authenticate:
+Bearer resource_metadata="https://cellmath.ai.studio/.well-known/oauth-protected-resource"`, and
+registers itself at the authorization server's Dynamic Client Registration endpoint
+(`https://cellmath.ai.studio/oauth/register`, a public client with `token_endpoint_auth_method:
+"none"`) using PKCE (`S256`). The browser sign-in then issues a token for the scopes `mcp:read` and
+`mcp:write`. Nothing in this repository is part of that trust chain — revoke a client any time, or
+skip OAuth entirely with `--api-key sk_live_...`.
 
 The table lists macOS and Linux paths; on Windows `~` is `%USERPROFILE%`, and Claude Desktop and
 VS Code live under `%APPDATA%`. A client that is installed but has no config file yet gets one
