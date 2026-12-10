@@ -17,7 +17,9 @@ This repository is a thin stdio bridge to that endpoint plus a one-line installe
 two small files, zero dependencies, no keys or data in the repo. Point it at your own CellMath endpoint.
 
 **For agents:** [`SKILL.md`](./SKILL.md) is a drop-in skill file — when to use CellMath, the one-line
-setup, the three tools, the rules to follow, and the measured figures with their limits.
+setup, the three tools, the rules to follow, and the measured figures with their limits. It installs
+as an agent skill in one command (`npx skills add ymchominzzo/cellmath-mcp`), or from ClawHub and
+Hermes — see [Install as an agent skill](#install-as-an-agent-skill).
 [`llms.txt`](./llms.txt) is a compact index of this repository for crawlers.
 
 ### One-line setup
@@ -37,6 +39,24 @@ one's config file, leaving every server already configured there untouched and b
 as `<file>.bak` first. `status` shows what is connected, `disconnect` removes just that entry, and
 `--dry-run` writes nothing. Details and the exact files: [Connect in one line](#connect-in-one-line).
 (Once published to npm, the same command is `npx cellmath-mcp connect`.)
+
+### Install as an agent skill
+
+No MCP client config needed: [`SKILL.md`](./SKILL.md) is a standalone skill, so an agent with a skill
+loader takes it in one command.
+
+| Agent | Command |
+| --- | --- |
+| **OpenCode · Claude Code · Codex · Cursor** — any agent the [`skills`](https://skills.sh) CLI targets | `npx skills add ymchominzzo/cellmath-mcp` |
+| **OpenClaw / [ClawHub](https://clawhub.ai/ymchominzzo/skills/cellmath-mcp)** | `npx clawhub install @ymchominzzo/cellmath-mcp` · or `openclaw skills install @ymchominzzo/cellmath-mcp` |
+| **Hermes Agent** | `hermes skills install clawhub/cellmath-mcp` · or `hermes skills tap add ymchominzzo/cellmath-mcp` |
+
+`npx skills add` reads this repository's `SKILL.md` and installs it into the agent you choose
+(`--list` shows what the repository offers first, `-g` installs it across projects; Node 22.20+).
+The ClawHub slug is owner-scoped — `@ymchominzzo/cellmath-mcp` — because skill names are only unique
+per publisher. Hermes pulls the same skill from its ClawHub listing; `hermes skills tap add` instead
+registers this repository as a skill source, and the skill inside it then installs as
+`ymchominzzo/cellmath-mcp/skills/cellmath-governance`.
 
 ---
 
