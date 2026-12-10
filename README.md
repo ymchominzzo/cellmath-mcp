@@ -49,7 +49,7 @@ loader takes it in one command.
 | --- | --- |
 | **OpenCode · Claude Code · Codex · Cursor** — any agent the [`skills`](https://skills.sh) CLI targets | `npx skills add ymchominzzo/cellmath-mcp` |
 | **OpenClaw / [ClawHub](https://clawhub.ai/ymchominzzo/skills/cellmath-mcp)** | `npx clawhub install @ymchominzzo/cellmath-mcp` · or `openclaw skills install @ymchominzzo/cellmath-mcp` |
-| **Hermes Agent** | `hermes skills install clawhub/cellmath-mcp` · or `hermes skills tap add ymchominzzo/cellmath-mcp` |
+| **Hermes Agent** | `hermes skills install clawhub/cellmath-mcp` · or as a skill source: `hermes skills tap add ymchominzzo/cellmath-mcp` |
 
 `npx skills add` reads this repository's `SKILL.md` and installs it into the agent you choose
 (`--list` shows what the repository offers first, `-g` installs it across projects; Node 22.20+).
