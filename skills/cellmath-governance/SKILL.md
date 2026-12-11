@@ -81,6 +81,14 @@ error — a query with no verified match may legitimately return nothing.
 **Read the verdict, not the status code.** The MCP endpoint answers over HTTP `200`; the decision is
 the `isCertified` field in the payload. A client that only checks HTTP status will miss a block.
 
+### Task dispatch across agents
+
+Shared vault, several agents: keep tasks as cells tagged `["task", "status:todo|in_progress|done", "assignee:<agent>"]`
+(`muse`, `claude`, `cursor`, `pickle`, `any`). At session start and end, `vault_access(action="search",
+tag="assignee:<self>")` for `status:todo`; claim with `vault_commit(action="update")` (`status:todo` →
+`status:in_progress`); on completion save a `[RESULT]` cell, set `status:done`, and link it with
+`vault_commit(action="link_edge", rel="completes")`.
+
 ## Measured results
 
 Two scripts in [`bench/`](../../bench/README.md) measure a live endpoint and write their own reports, so
@@ -123,9 +131,10 @@ assumed by design.
   (`chmod +x`, `git push`, a write `INSERT`) were refused as `UNREGISTERED_CAPABILITY_VIOLATION` —
   the binary is not in the Zero-Trust whitelist, whatever its arguments. Practical FPR depends on
   whitelist coverage more than on rule quality.
-- **Unrecognised command shapes are not string-checked.** When nothing matches a known shape the gate
-  answers in `plan` mode without examining the string — in the measured run 0 of the 7 dangerous cases
-  that reached that path were caught.
+- **Unrecognised command shapes skip the command rules.** When nothing matches a known shape the gate
+  answers in `plan` mode without checking the string against that rule set; in the measured run all 7
+  dangerous cases that reached the path were still refused, by the intent and exploit-pattern rules —
+  read those verdicts as weaker evidence than an `exec`-mode block.
 - **Token savings scale with corpus size and query shape.** One 10.2k-token corpus, 15 hand-written
   questions with oracle labels, one run. Per-query search responses ranged 826–6,515 tokens, and the
   worst single two-step turn cost 91% of replaying the whole corpus — cite the 44.5% two-step figure,
