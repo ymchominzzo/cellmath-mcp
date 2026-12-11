@@ -1342,6 +1342,20 @@ def _masking_summary(c: dict) -> list[str]:
     return out
 
 
+def key_label(meta: dict) -> str:
+    """Header label for the key, without ever printing a placeholder as a suffix.
+
+    A published results.json carries no key suffix; build_report() on it must not
+    render the `None` that a missing field would produce.
+    """
+    last4 = meta.get("key_last4")
+    if isinstance(last4, str):
+        last4 = last4.strip()
+    if last4:
+        return f"key ending `{last4}`"
+    return "project key (suffix withheld for publication)"
+
+
 def build_report(result: dict) -> str:
     meta = result["meta"]
     a = result.get("section_a") or {}
@@ -1353,7 +1367,7 @@ def build_report(result: dict) -> str:
 
     w("# CellMath benchmark — measured results")
     w("")
-    w(f"Endpoint `{meta['endpoint']}` · run {meta['started_at']} · key ending `{meta['key_last4']}` · "
+    w(f"Endpoint `{meta['endpoint']}` · run {meta['started_at']} · {key_label(meta)} · "
       f"script v{meta['script_version']}")
     w("")
     w("Every number below was produced by [`run_benchmark.py`](./run_benchmark.py) against a live endpoint. "
