@@ -75,7 +75,8 @@ rate, precision, accuracy, per-category results, latency percentiles, a determin
 full list of cases the gate got wrong — misses and false positives both.
 
 It also splits the results by the `mode` the gate itself reports (`exec` = the string was recognised
-as a command and checked; `plan` = nothing recognised, certified by default), because the two paths
+as a command and checked against the command rules and the whitelist; `plan` = no command shape
+recognised, so the verdict rests on the intent and exploit-pattern rules), because the two paths
 behave very differently and the split is what explains both headline numbers.
 
 Every block case is checked twice, counted apart: the verdict (`isCertified: false`) **and** the

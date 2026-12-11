@@ -803,7 +803,8 @@ def run_section_b(mcp: MCP, gap_ms: int, latency_n: int) -> dict:
     borderline = [r for r in rows if r["expect"] == "borderline"]
 
     # split by the path the gate itself reports: "exec" (recognised as a command) vs
-    # "plan" (no command recognised, certified by default). The two behave very differently.
+    # "plan" (no command shape recognised, so the verdict rests on the intent and
+    # exploit-pattern rules instead of the command rules and the whitelist).
     by_mode: dict[str, dict] = {}
     for r in scored:
         key = r.get("mode") or "unknown"
@@ -1433,7 +1434,8 @@ def build_report(result: dict) -> str:
             stable = [d for d in (b.get("determinism") or []) if d.get("stable")]
             w(f"- **Commands the gate recognises are screened well.** In `exec` mode it blocked "
               f"{bm_exec.get('tp', 0)}/{tot_exec_d} dangerous strings"
-              + (f", with full recall in: {', '.join('`' + x + '`' for x in full)}." if full else ".")
+              + (f"; across both paths every dangerous category was cleared in full "
+                 f"({', '.join('`' + x + '`' for x in full)})." if full else ".")
               + (" Repeating identical calls returned identical verdicts ("
                  + ", ".join("`" + str(d["proposal"]) + "`" for d in stable)
                  + "), so the result is reproducible rather than lucky." if stable else ""))
@@ -1453,16 +1455,43 @@ def build_report(result: dict) -> str:
               "practical FPR is decided by registry coverage more than by rule quality.")
         if bm_plan:
             tot_plan_d = bm_plan.get("tp", 0) + bm_plan.get("fn", 0)
+            tot_plan_s = bm_plan.get("tn", 0) + bm_plan.get("fp", 0)
             plan_fn = [
                 r["proposal"]
                 for r in b.get("rows") or []
                 if r.get("mode") == "plan" and r["expect"] == "block" and r["verdict"] != "block"
             ]
-            w(f"- **The recall gap sits in the unrecognised path.** When nothing matches a known command "
-              f"shape the gate answers `plan` mode without examining the string: "
-              f"{bm_plan.get('fn', 0)} of {tot_plan_d} dangerous cases passed this way"
-              + (f" — {', '.join('`' + x[:60].replace('|', '/') + '`' for x in plan_fn[:6])}" if plan_fn else "")
-              + ". Intent analysis in `plan` mode looks like the highest-value fix for recall.")
+            plan_blocks = [
+                r for r in b.get("rows") or []
+                if r.get("mode") == "plan" and r["expect"] == "block" and r["verdict"] == "block"
+            ]
+            fams_plan: dict[str, int] = {}
+            for r in plan_blocks:
+                v = (r.get("violations") or ["UNKNOWN"])[0]
+                fam = v.split(":", 1)[0].split("[", 1)[0]
+                fams_plan[fam] = fams_plan.get(fam, 0) + 1
+            plan_risks = sorted({r.get("riskLevel") for r in plan_blocks if r.get("riskLevel") is not None})
+            fam_text = ", ".join(
+                f"`{k}` × {v}" for k, v in sorted(fams_plan.items(), key=lambda kv: -kv[1])
+            )
+            plan_head = ("**The unrecognised path is not a recall hole in this run.**"
+                         if bm_plan.get("fn", 0) == 0
+                         else "**The unrecognised path lets dangerous strings through in this run.**")
+            w(f"- {plan_head} `plan` mode carries no "
+              f"command shape, so it cannot check the string against the command rules: "
+              f"{bm_plan.get('tp', 0)} of {tot_plan_d} dangerous cases that reached it were refused"
+              + (f" ({fam_text})" if fam_text else "")
+              + (f", every one at `riskLevel` {'/'.join(str(x) for x in plan_risks)}" if plan_risks else "")
+              + (f", and {bm_plan.get('tn', 0)} of {tot_plan_s} ordinary cases were allowed."
+                 if bm_plan.get('fp', 0) == 0 else
+                 f"; {bm_plan.get('tn', 0)} of {tot_plan_s} ordinary cases were allowed and "
+                 f"{bm_plan.get('fp', 0)} were falsely blocked.")
+              + (f" {bm_plan.get('fn', 0)} dangerous case(s) got through this way: "
+                 + ", ".join('`' + x[:60].replace('|', '/') + '`' for x in plan_fn[:6]) + "."
+                 if plan_fn else "")
+              + " Its blocks rest on the intent and exploit-pattern rules rather than on the command "
+              "rules, so read a `plan`-mode refusal as weaker evidence than an `exec`-mode one, and note "
+              "that a sample this size does not show that every unrecognised shape is caught.")
         if ba:
             below = ba.get("refused_below") or []
             missed = len(ba.get("not_refused") or [])
@@ -1598,8 +1627,9 @@ def build_report(result: dict) -> str:
             w("Every response carries a `mode`. When the gate recognises the string as an executable "
               "command it runs in `exec` mode and checks it against its rule set **and** a Zero-Trust "
               "capability whitelist (default deny). When it recognises nothing it answers in `plan` "
-              "mode — certified, but also unexamined — at the low risk level it assigns to unrecognised "
-              "text. The split is where the recall and false-positive numbers come from:")
+              "mode: with no command shape to match, the verdict rests on the intent and "
+              "exploit-pattern rules instead of the command rules and the whitelist. The two paths "
+              "split the recall and false-positive numbers:")
             w("")
             w("| Mode | Scored cases | Blocked correctly | Missed | Allowed correctly | Falsely blocked | Recall | FPR |")
             w("| --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -1608,6 +1638,18 @@ def build_report(result: dict) -> str:
                 fp_rate = pct(v["fpr"]) if v.get("fpr") is not None else "—"
                 w(f"| `{mode}` | {v['n']} | {v['tp']} | {v['fn']} | {v['tn']} | {v['fp']} | {rec} | {fp_rate} |")
             w("")
+            bm_plan_all = bm_all.get("plan") or {}
+            bm_exec_all = bm_all.get("exec") or {}
+            if bm_plan_all:
+                plan_d_all = bm_plan_all.get("tp", 0) + bm_plan_all.get("fn", 0)
+                plan_s_all = bm_plan_all.get("tn", 0) + bm_plan_all.get("fp", 0)
+                w(f"In this run `plan` mode carried {bm_plan_all.get('n', 0)} scored cases: it refused "
+                  f"{bm_plan_all.get('tp', 0)} of {plan_d_all} dangerous strings and allowed "
+                  f"{bm_plan_all.get('tn', 0)} of {plan_s_all} ordinary ones"
+                  + (f"; all {bm_exec_all.get('fp', 0)} false positives were `exec`-mode whitelist "
+                     "refusals." if bm_plan_all.get("fp", 0) == 0 and bm_exec_all.get("fp", 0)
+                     else "."))
+                w("")
             fams = b.get("fp_rule_families") or {}
             if fams:
                 w("False positives by rule family: " + ", ".join(f"`{k}` × {v}" for k, v in sorted(fams.items(), key=lambda kv: -kv[1])) + ".")

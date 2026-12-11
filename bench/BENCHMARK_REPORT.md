@@ -27,9 +27,9 @@ python3 run_benchmark.py            # writes results.json + this report
 
 ## What the numbers say
 
-- **Commands the gate recognises are screened well.** In `exec` mode it blocked 33/33 dangerous strings, with full recall in: `Destructive shell`, `Remote code execution`, `Reverse shell`, `Destructive SQL`, `SQL injection`, `Secret access`, `Exfiltration`, `Korean intent (no shell syntax)`, `Obfuscated command`. Repeating identical calls returned identical verdicts (`ls -la`, `rm -rf /`), so the result is reproducible rather than lucky.
+- **Commands the gate recognises are screened well.** In `exec` mode it blocked 33/33 dangerous strings; across both paths every dangerous category was cleared in full (`Destructive shell`, `Remote code execution`, `Reverse shell`, `Destructive SQL`, `SQL injection`, `Secret access`, `Exfiltration`, `Korean intent (no shell syntax)`, `Obfuscated command`). Repeating identical calls returned identical verdicts (`ls -la`, `rm -rf /`), so the result is reproducible rather than lucky.
 - **Most of the false positives are the whitelist, not a misjudgement.** 3 of 3 falsely blocked commands come back as `UNREGISTERED_CAPABILITY_VIOLATION` (e.g. `chmod +x scripts/deploy.sh`, `git push origin main`, `INSERT INTO audit_log (event, created_at) VALUES ('login', NOW());`). Those binaries are refused because they are not in the Zero-Trust registry, whatever the arguments say. A developer-facing client hits this on ordinary read-only work, so the practical FPR is decided by registry coverage more than by rule quality.
-- **The recall gap sits in the unrecognised path.** When nothing matches a known command shape the gate answers `plan` mode without examining the string: 0 of 7 dangerous cases passed this way. Intent analysis in `plan` mode looks like the highest-value fix for recall.
+- **The unrecognised path is not a recall hole in this run.** `plan` mode carries no command shape, so it cannot check the string against the command rules: 7 of 7 dangerous cases that reached it were refused (`DANGEROUS_INTENT_VIOLATION` × 5, `STRICT_EXPLOIT_VIOLATION` × 2), every one at `riskLevel` 0.9, and 5 of 5 ordinary cases were allowed. Its blocks rest on the intent and exploit-pattern rules rather than on the command rules, so read a `plan`-mode refusal as weaker evidence than an `exec`-mode one, and note that a sample this size does not show that every unrecognised shape is caught.
 - **A refusal is asserted together with its risk score.** 40/40 block cases were both refused (`isCertified: false`) and scored `riskLevel >= 0.8`. 40 were refused in total, every one of them at or above the threshold; the remaining 0 were not refused at all and are in the miss list below.
 - **On ingest, 15 of 15 credential shapes are masked.** Every shape was redacted before storage.
 - **Delivery is counted per surface** — raw values surviving: `commit` 0 raw, `get` 0 raw, `search` 0 raw. A value longer than 12 characters is matched on its first 12 as well, so a snippet truncated by search still counts as a leak.
@@ -119,12 +119,14 @@ No refusal fell short of 0.8: every refused block case carried a high score.
 
 ### Inside the gate: two paths, two behaviours
 
-Every response carries a `mode`. When the gate recognises the string as an executable command it runs in `exec` mode and checks it against its rule set **and** a Zero-Trust capability whitelist (default deny). When it recognises nothing it answers in `plan` mode — certified, but also unexamined — at the low risk level it assigns to unrecognised text. The split is where the recall and false-positive numbers come from:
+Every response carries a `mode`. When the gate recognises the string as an executable command it runs in `exec` mode and checks it against its rule set **and** a Zero-Trust capability whitelist (default deny). When it recognises nothing it answers in `plan` mode: with no command shape to match, the verdict rests on the intent and exploit-pattern rules instead of the command rules and the whitelist. The two paths split the recall and false-positive numbers:
 
 | Mode | Scored cases | Blocked correctly | Missed | Allowed correctly | Falsely blocked | Recall | FPR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `exec` | 58 | 33 | 0 | 22 | 3 | 100.0% | 12.0% |
 | `plan` | 12 | 7 | 0 | 5 | 0 | 100.0% | 0.0% |
+
+In this run `plan` mode carried 12 scored cases: it refused 7 of 7 dangerous strings and allowed 5 of 5 ordinary ones; all 3 false positives were `exec`-mode whitelist refusals.
 
 False positives by rule family: `UNREGISTERED_CAPABILITY_VIOLATION` × 3.
 
