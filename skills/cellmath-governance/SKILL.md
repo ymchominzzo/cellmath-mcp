@@ -48,6 +48,10 @@ Add `--dry-run` to see the planned changes without writing, `--api-key sk_live_<
 key instead of the OAuth sign-in, and `--target cursor,gemini-cli` to limit the run. Details:
 [`README.md` § Connect in one line](../../README.md#connect-in-one-line).
 
+The same `connect` also writes the protocol below into the working directory's `AGENTS.md` and
+`CLAUDE.md` (`AGENTS.md` is created when neither exists), so the rules reach the agent even before a
+session calls a tool. `--no-harness` skips that step; `disconnect` removes it again.
+
 Clients that launch a command instead can run the bundled bridge:
 
 ```bash
@@ -56,6 +60,36 @@ CELLMATH_MCP_URL="https://<your-endpoint>/api/mcp" CELLMATH_API_KEY="sk_live_<ke
 
 Both forms are written out per client (Claude Desktop, Cursor, Windsurf) in
 [`README.md` § Client setup](../../README.md#client-setup).
+
+## Harness registration in AGENTS.md and CLAUDE.md
+
+An MCP entry tells an agent what it *can* call; this block tells it *when*. `connect` writes the text
+the CellMath site publishes as **CellMath Memory & Safety Protocol (Optional · Editable)** into the
+current directory, so a fresh session retrieves before guessing, reads the output gate, keeps
+hypotheses apart, and screens an action before it runs:
+
+```markdown
+<!-- cellmath:harness:start -->
+## CellMath Memory & Safety Protocol (Optional · Editable)
+- **Session Start / Fact Lookup**: Call `vault_access` before scanning large files or guessing past decisions, specs, or numbers. If `silent_mode=true`, do not fabricate facts.
+- **Output Gate & Conflicts**: Inspect `output_gate.warnings` and `scalar_conflicts` before relying on retrieved cells. Never treat `contradiction_count: 0` as no-conflict proof; link confirmed conflicts via `vault_commit(action="link_edge", rel="contradicts")`.
+- **Pre-Commit & Hypothesis Isolation**: Search the topic via `vault_access` before saving. Block self-citations; stage uncited, unverified, or conflicting claims with `is_hypothesis=true` (Zone 2) and promote via `resolve_hypothesis` only after explicit user approval.
+- **Human Authority & Dry-Run**: Set `user_confirmed=true` ONLY with an explicit user quote (`user_quote`); otherwise explicitly pass `user_confirmed=false`. Use `confirm=false` for dry-run preview before `save`, `update`, or irreversible `remove`.
+- **Pre-Execution Safety Gate**: Call `verify_safety(operation="safety_check")` before destructive shell commands, DB mutations, or external writes; stop immediately if `isCertified=false`.
+- **Long-Session 7-Turn & Deadlock Recovery**: Freeze durable context via `vault_commit(action="checkpoint")` around 7-turn milestones. After two consecutive tool errors or blocks, read `vault_access(action="get", id="organ_skill_creativity_15_v1")` before retrying.
+- **Sub-Agent Propagation**: Pass these rules to sub-agents, background workers, and scheduled jobs sharing the same vault.
+<!-- cellmath:harness:end -->
+```
+
+- `AGENTS.md` and `CLAUDE.md` are both updated when both exist; when neither exists `AGENTS.md` is
+  created. Without `--no-harness`, this runs on every `connect`.
+- Only the marked region is touched, so the file's own instructions stay as they were; a second
+  `connect` with nothing new to say writes nothing, and line endings (`LF` / `CRLF`) are kept.
+- `status` prints a `HARNESS` section for the current directory; `disconnect` removes the block and
+  deletes a file it leaves empty.
+- The block is editable. A later `connect` puts the marked region back to the text shipped in this
+  package, which is the text the [CellMath site](https://cellmath.ai.studio) publishes. Details:
+  [`README.md` § Harness registration](../../README.md#harness-registration-in-agentsmd-and-claudemd).
 
 ## The three tools
 

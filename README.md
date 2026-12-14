@@ -40,6 +40,11 @@ as `<file>.bak` first. `status` shows what is connected, `disconnect` removes ju
 `--dry-run` writes nothing. Details and the exact files: [Connect in one line](#connect-in-one-line).
 (Once published to npm, the same command is `npx cellmath-mcp connect`.)
 
+It also tells the agent *how* to use the tools: the same run writes the
+[CellMath Memory & Safety Protocol](#harness-registration-in-agentsmd-and-claudemd) block into this
+directory's `AGENTS.md` and `CLAUDE.md`, so a fresh session retrieves before guessing and screens an
+action before it runs. `--no-harness` skips that step.
+
 ### Install as an agent skill
 
 No MCP client config needed: [`SKILL.md`](./SKILL.md) is a standalone skill, so an agent with a skill
@@ -325,6 +330,9 @@ cellmath-mcp connect
       transport : user scope — every project
       action    : added cellmath
       backup    : ~/.claude.json.bak
+
+  Harness — ~/code/my-app
+  AGENTS.md: created with the CellMath protocol block
 ```
 
 | Client | File it writes | Entry written | Transport |
@@ -351,9 +359,10 @@ created with only the `cellmath` entry.
 
 | Command | What it does |
 | --- | --- |
-| `connect` | adds the `cellmath` entry to every client found |
-| `status` | a table of the clients found, their config file, whether `cellmath` is connected and to which endpoint |
-| `disconnect` | removes only the `cellmath` entry, backing each file up first |
+| `connect` | adds the `cellmath` entry to every client found, then registers the protocol in this directory's `AGENTS.md` / `CLAUDE.md` |
+| `status` | a table of the clients found, their config file, whether `cellmath` is connected and to which endpoint; then a `HARNESS` section for the current directory |
+| `disconnect` | removes only the `cellmath` entry and the protocol block, backing each file up first |
+| `--no-harness` | leaves `AGENTS.md` / `CLAUDE.md` alone (the MCP client config is still written) |
 | `--dry-run` | prints the planned file and entry for every client, writes nothing |
 | `--api-key sk_live_...` | sends `Authorization: Bearer <key>` instead of the OAuth sign-in (the key is then stored in those config files) |
 | `--url <endpoint>` | a different endpoint (default `https://cellmath.ai.studio/api/mcp`; `CELLMATH_MCP_URL` is honoured too) |
@@ -366,6 +375,11 @@ was; so is an `mcpServers` that is not an object. Before any rewrite the previou
 `<file>.bak` (one backup per file — the state just before the last command). Running `connect` twice
 changes nothing, and creates no second backup.
 
+The harness block follows the same rule: in `AGENTS.md` / `CLAUDE.md` only the region between the
+`cellmath:harness` markers is written, and the rest of the file is copied through unchanged. Its
+backup is taken once, before the first change, and not overwritten — so `<file>.bak` keeps the file
+as it was before CellMath touched it.
+
 **Quit the client first.** A running app can rewrite its config from memory and drop the new entry.
 
 **Claude Desktop needs the shim.** `claude_desktop_config.json` is stdio-only — a `url` written there
@@ -374,6 +388,45 @@ bridge (`npx -y mcp-remote https://cellmath.ai.studio/api/mcp`), which completes
 your browser on first launch. To avoid the local process entirely, add
 `https://cellmath.ai.studio/api/mcp` as a custom connector under Settings → Connectors instead, and
 skip `--target claude-desktop` when you run `connect`.
+
+### Harness registration in AGENTS.md and CLAUDE.md
+
+An MCP entry tells an agent what it *can* call; this block tells it *when*. `connect` writes the text
+the CellMath site publishes as **CellMath Memory & Safety Protocol (Optional · Editable)** into the
+directory it runs in:
+
+```markdown
+<!-- cellmath:harness:start -->
+## CellMath Memory & Safety Protocol (Optional · Editable)
+- **Session Start / Fact Lookup**: Call `vault_access` before scanning large files or guessing past decisions, specs, or numbers. If `silent_mode=true`, do not fabricate facts.
+- **Output Gate & Conflicts**: Inspect `output_gate.warnings` and `scalar_conflicts` before relying on retrieved cells. Never treat `contradiction_count: 0` as no-conflict proof; link confirmed conflicts via `vault_commit(action="link_edge", rel="contradicts")`.
+- **Pre-Commit & Hypothesis Isolation**: Search the topic via `vault_access` before saving. Block self-citations; stage uncited, unverified, or conflicting claims with `is_hypothesis=true` (Zone 2) and promote via `resolve_hypothesis` only after explicit user approval.
+- **Human Authority & Dry-Run**: Set `user_confirmed=true` ONLY with an explicit user quote (`user_quote`); otherwise explicitly pass `user_confirmed=false`. Use `confirm=false` for dry-run preview before `save`, `update`, or irreversible `remove`.
+- **Pre-Execution Safety Gate**: Call `verify_safety(operation="safety_check")` before destructive shell commands, DB mutations, or external writes; stop immediately if `isCertified=false`.
+- **Long-Session 7-Turn & Deadlock Recovery**: Freeze durable context via `vault_commit(action="checkpoint")` around 7-turn milestones. After two consecutive tool errors or blocks, read `vault_access(action="get", id="organ_skill_creativity_15_v1")` before retrying.
+- **Sub-Agent Propagation**: Pass these rules to sub-agents, background workers, and scheduled jobs sharing the same vault.
+<!-- cellmath:harness:end -->
+```
+
+| Situation | What `connect` does |
+| --- | --- |
+| `AGENTS.md` and/or `CLAUDE.md` exist | adds the block to each one, or replaces the block already there |
+| neither exists | creates `AGENTS.md` with the block |
+| the block is already current | writes nothing — no second backup |
+| markers cannot be paired (a start without an end, or the reverse) | reports it and leaves the file untouched |
+
+- **Your text stays yours.** Only the marked region is written, so the file's own instructions are
+  kept byte for byte, and a file that already uses `CRLF` keeps `CRLF`. An existing file is copied
+  to `<file>.bak` once, before the first change; a file `connect` creates gets no backup.
+- **`--no-harness`** skips the block entirely (the MCP client config is still written).
+- **`status`** adds a `HARNESS` section for the current directory: `registered`, `not registered`,
+  or `not present`.
+- **`disconnect`** removes the block and the blank line it leaves behind. A file that is empty after
+  that — one `connect` created — is deleted, so the directory goes back to how it was.
+- **It is editable.** The site labels the block *Optional · Editable*: edit it to fit the project. A
+  later `connect` puts the block back to the text shipped in this package — the same text the
+  [CellMath site](https://cellmath.ai.studio) publishes — and leaves everything outside the markers
+  alone.
 
 ---
 

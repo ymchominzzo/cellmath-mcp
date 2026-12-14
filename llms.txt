@@ -4,9 +4,15 @@
 
 ## Start here
 
-- [SKILL.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/SKILL.md): agent skill file — when to use CellMath, one-line setup, the 3 tools, the rules to follow, measured figures, limitations.
-- [README.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/README.md): overview, live block response, per-client setup (Claude Desktop, Cursor, Windsurf, native Streamable HTTP), configuration and troubleshooting.
+- [SKILL.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/SKILL.md): agent skill file — when to use CellMath, one-line setup, harness registration in AGENTS.md / CLAUDE.md, the 3 tools, the rules to follow, measured figures, limitations.
+- [README.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/README.md): overview, live block response, per-client setup (Claude Desktop, Cursor, Windsurf, native Streamable HTTP), harness registration, configuration and troubleshooting.
 - [Product site](https://cellmath.ai.studio): account, API keys, plan and pricing.
+
+## Install
+
+- `npx -y github:ymchominzzo/cellmath-mcp connect` writes one `cellmath` server entry into every MCP client it finds (Claude Code, Cursor, Gemini CLI, Windsurf, VS Code Copilot, Claude Desktop).
+- The same `connect` adds the CellMath Memory & Safety Protocol block to this directory's `AGENTS.md` and `CLAUDE.md` (`AGENTS.md` is created when neither exists), between `<!-- cellmath:harness:start -->` and `<!-- cellmath:harness:end -->` markers; text outside the markers is never rewritten. `--no-harness` skips the block, `status` reports it per directory, `disconnect` removes it and deletes a file it leaves empty.
+- `--dry-run` previews both steps, `--api-key` uses a bearer key instead of OAuth, `--target` limits the MCP clients.
 
 ## Measured, reproducible (2026-12-03, live endpoint)
 
