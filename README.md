@@ -1,5 +1,7 @@
 # cellmath-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ymchominzzo-cellmath-mcp-eb834405/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ymchominzzo-cellmath-mcp-eb834405)
+
 [![CellMath MCP connector](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.ymchominzzo/cellmath) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/ymchominzzo/cellmath-mcp)
 
 **Hosted endpoint** `https://cellmath.ai.studio/api/mcp` · **OAuth 2.1 with Dynamic Client Registration** — the client registers itself and signs you in, no key to paste · **1-line install** · **3 tools** · **0 server-side LLM calls by design**
