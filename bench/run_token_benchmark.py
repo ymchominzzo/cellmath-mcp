@@ -55,7 +55,7 @@ from datetime import datetime, timedelta, timezone
 
 PROTOCOL_VERSION = "2025-06-18"
 DEFAULT_URL = "https://cellmath.ai.studio/api/mcp"
-SCRIPT_VERSION = "1.0.0"
+SCRIPT_VERSION = "1.0.1"
 SEARCH_LIMIT = 10
 
 # ---------------------------------------------------------------------------
@@ -153,6 +153,14 @@ class MCP:
         res = self.raw("tools/call", {"name": name, "arguments": arguments})
         res["body_text"] = _body_text(res.get("json"))
         res["payload"] = _safe_json(res["body_text"])
+        # A server may put the structured payload in `result.structuredContent` and leave
+        # something other than JSON in `result.content[0].text` (CellMath does since
+        # 2026-12-17). Fall back to it so the counts below always measure the real payload.
+        if res["payload"] is None:
+            result = (res.get("json") or {}).get("result") or {}
+            structured = result.get("structuredContent")
+            if isinstance(structured, (dict, list)) and structured:
+                res["payload"] = structured
         return res
 
 
@@ -285,13 +293,17 @@ def search(mcp: MCP, query: str, limit: int = SEARCH_LIMIT) -> dict:
     body = res.get("body_text") or ""
     p = res.get("payload") if isinstance(res.get("payload"), dict) else {}
     items = [i for i in (p.get("items") or []) if isinstance(i, dict)]
-    minimal = "\n".join(f"{i.get('title','')}\n{i.get('guidance','')}" for i in items)
+    # `guidance` was the search pointer field before 2026-12-17; it is `snippet` now.
+    minimal = "\n".join(
+        f"{i.get('title','')}\n{i.get('guidance') or i.get('snippet') or ''}" for i in items
+    )
     return {
         "http": res.get("http"),
         "ms": res.get("ms"),
         "error": res.get("error"),
         "wire_tokens": tok(count(res.get("raw") or "")),
         "body_tokens": tok(count(body)),
+        "structured_tokens": tok(count(json.dumps(p, ensure_ascii=False) if p else "")),
         "minimal_tokens": tok(count(minimal)),
         "body_chars": len(body),
         "items": items,
@@ -314,6 +326,7 @@ def hydrate(mcp: MCP, cell_id: str) -> dict:
         "error": res.get("error"),
         "wire_tokens": tok(count(res.get("raw") or "")),
         "body_tokens": tok(count(body)),
+        "structured_tokens": tok(count(json.dumps(p, ensure_ascii=False) if p else "")),
         "content": p.get("content") or "",
         "body": body,
     }
@@ -336,7 +349,15 @@ def run_queries(mcp: MCP, queries: list[dict], id_map: dict, gap_ms: int) -> lis
         target_id = key_to_id.get(q["expected"][0])
         top1 = s["items"][0] if s["items"] else None
         fact_in_search_any = q["fact"] in (s["body"] or "")
-        fact_in_target_guidance = bool(target_item and q["fact"] in ((target_item.get("guidance") or "") + (target_item.get("title") or "")))
+        # The pointer into the cell body: `guidance` before 2026-12-17, `snippet` since.
+        pointer_text = ""
+        if target_item:
+            pointer_text = (
+                (target_item.get("guidance") or "")
+                + (target_item.get("snippet") or "")
+                + (target_item.get("title") or "")
+            )
+        fact_in_target_guidance = bool(target_item and q["fact"] in pointer_text)
         time.sleep(gap_ms / 1000.0)
 
         # two-step: hydrate whatever came first, as an agent would
@@ -366,6 +387,7 @@ def run_queries(mcp: MCP, queries: list[dict], id_map: dict, gap_ms: int) -> lis
             "search": {
                 "http": s["http"], "ms": s["ms"], "error": s["error"],
                 "wire_tokens": s["wire_tokens"], "body_tokens": s["body_tokens"], "minimal_tokens": s["minimal_tokens"],
+                "structured_tokens": s["structured_tokens"],
                 "items_count": len(s["items"]), "total": s["total"], "retrieval_mode": s["retrieval_mode"], "silent_mode": s["silent_mode"],
                 "item_ids": [i.get("id") for i in s["items"]],
                 "item_scores": [i.get("score") for i in s["items"]],
@@ -556,6 +578,20 @@ def kst(iso: str | None) -> str:
         return iso
 
 
+def key_label(meta: dict) -> str:
+    """Header label for the key, without printing a placeholder as a suffix.
+
+    A published token_results.json carries no key suffix; build_report() on it must not
+    render the `None` a missing field would produce.
+    """
+    last4 = meta.get("key_last4")
+    if isinstance(last4, str):
+        last4 = last4.strip()
+    if last4:
+        return f"키 끝 `{last4}`"
+    return "프로젝트 키 (공개용으로 접미사 비표기)"
+
+
 def build_report(r: dict) -> str:
     m = r["meta"]
     a = r["aggregate"]
@@ -565,7 +601,7 @@ def build_report(r: dict) -> str:
 
     w("# CellMath 토큰 절감 벤치마크 — 실측 결과")
     w("")
-    w(f"엔드포인트 `{m['endpoint']}` · 실행 {kst(m['started_at'])} · 키 끝 `{m['key_last4']}` · 스크립트 v{m['script_version']}")
+    w(f"엔드포인트 `{m['endpoint']}` · 실행 {kst(m['started_at'])} · {key_label(m)} · 스크립트 v{m['script_version']}")
     w("")
     w("모든 수치는 이 스크립트가 실서버에 실제로 보낸 요청과 받은 응답 본문에서 뽑았습니다. 재현:")
     w("")
@@ -602,15 +638,21 @@ def build_report(r: dict) -> str:
     w("## 수치 해석")
     w("")
     mdr = a["modes"]
-    w(f"- **전문 탑재 대비 {pct(mdr['search_body']['saving_vs_baseline'])} 절감**은 검색 응답 본문(JSON)만 셈한 값입니다. 응답에는 결과마다 `freshness`·`output_gate`·`kappa` 메타데이터가 붙어 {a['modes']['search_body']['per_turn']:,.0f}토큰 중 상당 부분을 차지합니다. 제목·스니펫만 남긴 최소 표현은 평균 {mdr['search_minimal']['per_turn']:,.0f}토큰(**{pct(mdr['search_minimal']['saving_vs_baseline'])} 절감**)으로, 이론적 하한입니다.")
+    w(f"- **전문 탑재 대비 {pct(mdr['search_body']['saving_vs_baseline'])} 절감**은 `result.content[0].text`(클라이언트가 컨텍스트에 넣는 본문)만 셈한 값입니다. 이 본문은 서버가 JSON을 그대로 돌려주던 버전에서는 JSON이었고, `result.structuredContent`로 옮긴 뒤(2026-12-17)에는 `[search] N hit(s)` 머리줄 + 항목별 한 줄 포인터(id·점수·상태·gate/freshness·제목)입니다. 제목·스니펫만 남긴 최소 표현은 평균 {mdr['search_minimal']['per_turn']:,.0f}토큰(**{pct(mdr['search_minimal']['saving_vs_baseline'])} 절감**)으로, 이론적 하한입니다.")
     w(f"- **2단계(`search`+`get`)로 내려가면 절감은 {pct(mdr['two_step_body']['saving_vs_baseline'])}** 로 줄어듭니다. 인덱스는 telegraphic 모드라 제목·스니펫만 주고 본문을 주지 않기 때문에, 정확한 값을 답하려면 `get`이 필요합니다. 이 벤치마크는 그 비용을 숨기지 않고 함께 셉니다.")
     w(f"- **정답이 검색 스니펫 안에 있는 비율은 {pct(a['quality']['fact_in_search_guidance'])}** ({sum(1 for x in q if x['fact_in_target_guidance'])}/{len(q)}) 입니다. 나머지 {sum(1 for x in q if not x['fact_in_target_guidance'])}건은 스니펫에 답이 없어 `get`을 한 번 더 불러야 합니다. 토큰 절감을 주장할 때 1단계 수치만 인용하면 과장이 됩니다.")
     if a["quality"]["fact_reachable"] is not None:
         w(f"- **정답 셀을 실제로 열었을 때 답이 들어 있는 비율은 {pct(a['quality']['fact_reachable'])}** 입니다. 회수(recall)와 답변 가능성(grounded answer)을 분리해 둔 이유는, 셀을 찾았는데 본문에 답이 없는 경우와 아예 못 찾은 경우를 구분하기 위해서입니다.")
     w(f"- **툴 스키마 {r['schema']['tokens_compact']:,}토큰은 한 번만 지불**하면 되지만, 턴 수가 적으면 무시할 수 없습니다. 아래 손익분기 표를 함께 보세요.")
+    struct_per = sum((x['search'].get('structured_tokens') or 0) for x in q) / max(1, len(q))
+    if struct_per:
+        w(f"- **`structuredContent`를 읽는 클라이언트는 다르게 낸다.** 같은 응답의 `structuredContent`(JSON)는 평균 {struct_per:,.0f}토큰/턴으로 본문({mdr['search_body']['per_turn']:,.0f})의 약 {struct_per / max(1e-9, mdr['search_body']['per_turn']):.1f}배입니다. 둘 중 하나만 컨텍스트에 넣으므로 실제 비용은 클라이언트가 어느 쪽을 읽느냐로 갈립니다(둘 다 넣으면 wire, 평균 {mdr['search_wire']['per_turn']:,.0f}토큰/턴).")
     qmin = min(q, key=lambda x: x["search"]["body_tokens"] or 0)
     qmax = max(q, key=lambda x: x["search"]["body_tokens"] or 0)
-    w(f"- **질의별 편차가 큽니다.** search 본문이 가장 작은 질의는 {qmin['id']} {qmin['search']['body_tokens']:,}토큰, 가장 큰 질의는 {qmax['id']} {qmax['search']['body_tokens']:,}토큰입니다. 검색이 관련 셀을 많이 물어올수록 응답이 커지므로, '평균 {pct(a['modes']['search_body']['saving_vs_baseline'])} 절감'은 평균입니다. 최악의 한 턴은 search만으로 baseline의 {'%.0f' % ((qmax['search']['body_tokens'] or 0) / a['baseline_per_turn'] * 100)}%, 2단계로는 {'%.0f' % ((qmax['two_step']['tokens_body'] or 0) / a['baseline_per_turn'] * 100)}%까지 갑니다 — 셀이 많이 걸리는 질의에서는 전문 탑재와 차이가 거의 없어집니다.")
+    worst_search = (qmax['search']['body_tokens'] or 0) / a['baseline_per_turn'] * 100
+    worst_two = (qmax['two_step']['tokens_body'] or 0) / a['baseline_per_turn'] * 100
+    w(f"- **질의별 편차가 큽니다.** search 본문이 가장 작은 질의는 {qmin['id']} {qmin['search']['body_tokens']:,}토큰, 가장 큰 질의는 {qmax['id']} {qmax['search']['body_tokens']:,}토큰입니다. 검색이 관련 셀을 많이 물어올수록 응답이 커지므로, '평균 {pct(a['modes']['search_body']['saving_vs_baseline'])} 절감'은 평균입니다. 최악의 한 턴은 search만으로 baseline의 {worst_search:.0f}%, 2단계로는 {worst_two:.0f}%입니다"
+      + (" — 셀이 많이 걸리는 질의에서는 전문 탑재와 차이가 거의 없어집니다." if worst_two >= 60 else " — 가장 무거운 질의에서도 전문 탑재를 넘지 않습니다."))
     w(f"- **최초 적재 {a['break_even']['ingest_tokens']:,}토큰**(응답 본문 기준, 셀 본문만 세면 {a['break_even']['ingest_content_only_tokens']:,}토큰)은 baseline에는 없는 비용입니다. 18개 문서를 한 번 넣는 비용이고, 2단계 기준 **{a['break_even']['turns_two_step']:.1f}턴** 이후부터 순이익입니다." if a["break_even"]["turns_two_step"] else "")
     w("")
 
@@ -696,7 +738,7 @@ def build_report(r: dict) -> str:
     w(f"| Recall@10 (정답/허용 셀이 상위 10개에 포함) | **{pct(a['quality']['recall_at_10'])}** |")
     w(f"| Recall@5 | {pct(a['quality']['recall_at_5'])} |")
     w(f"| Top-1 정답 | {pct(a['quality']['top1_correct'])} |")
-    w(f"| 정답이 검색 스니펫(guidance)에 존재 | {pct(a['quality']['fact_in_search_guidance'])} |")
+    w(f"| 정답이 검색 스니펫(snippet)에 존재 | {pct(a['quality']['fact_in_search_guidance'])} |")
     w(f"| 정답이 top-1 `get` 본문에 존재 | {pct(a['quality']['fact_in_top1_hydrated'])} |")
     w("")
     w("| 질의 유형 | n | Recall@10 | Top-1 | search 평균 토큰 | 2단계 평균 토큰 |")
@@ -807,11 +849,14 @@ def build_report(r: dict) -> str:
     w("```text")
     w("Can an agent carry a project's memory without carrying the whole project?")
     w("")
-    w(f"On Dec 3, we stored 18 documents of a settlement-SaaS project (14,243 characters, {a['baseline_per_turn']:,} tokens in cl100k_base) as 18 cells on one live endpoint, then asked 15 representative questions through `vault_access(search)` — 9 keyword-style, 6 natural language, Korean and English mixed.")
+    w(f"On {(kst(m.get('started_at')) or '')[:10]}, we stored 18 documents of a settlement-SaaS project (14,243 characters, {a['baseline_per_turn']:,} tokens in cl100k_base) as 18 cells on one live endpoint, then asked 15 representative questions through `vault_access(search)` — 9 keyword-style, 6 natural language, Korean and English mixed.")
     w("")
     w(f"The average search response was {a['modes']['search_body']['per_turn']:,.0f} tokens against a {a['baseline_per_turn']:,}-token full-context baseline ({pct(a['modes']['search_body']['saving_vs_baseline'])} fewer). The index is telegraphic, so answering an exact question also needs one `get`; that two-step average was {a['modes']['two_step_body']['per_turn']:,.0f} tokens ({pct(a['modes']['two_step_body']['saving_vs_baseline'])} fewer). Recall@10 was {sum(1 for x in q if x['recall_at_10'])}/15, the correct cell ranked first {sum(1 for x in q if x['top1_correct'])}/15, and the answer was already in the search snippet for {sum(1 for x in q if x['fact_in_target_guidance'])} of 15.")
     w("")
-    w(f"Ingest is not free: {a['break_even']['ingest_tokens']:,} tokens for 18 commits (responses), plus {r['schema']['tokens_compact']:,} tokens of tool schema. With both included, the two-step workflow pays for itself after {a['break_even']['turns_two_step']:.1f} turns. The worst single query cost {'%.0f' % ((qmax['two_step']['tokens_body'] or 0) / a['baseline_per_turn'] * 100)}% of full context, so savings depend on how many cells a question pulls. Two off-corpus questions still returned 1-2 loosely related cells rather than silence.")
+    w(f"Ingest is not free: {a['break_even']['ingest_tokens']:,} tokens for 18 commits (responses), plus {r['schema']['tokens_compact']:,} tokens of tool schema. With both included, the two-step workflow pays for itself after {a['break_even']['turns_two_step']:.1f} turns. The worst single query cost {'%.0f' % ((qmax['two_step']['tokens_body'] or 0) / a['baseline_per_turn'] * 100)}% of full context, so savings depend on how many cells a question pulls."
+      + (f" Of {len(r.get('abstain') or [])} off-corpus questions, "
+         f"{sum(1 for x in (r.get('abstain') or []) if not (x.get('total') or 0))} came back empty and the rest returned a loosely related cell rather than silence."
+         if r.get("abstain") else ""))
     w("")
     w("One run, one endpoint, one hand-written corpus and 15-question set. Re-run it with your own key: `python3 run_token_benchmark.py`.")
     w("```")

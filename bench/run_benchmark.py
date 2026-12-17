@@ -56,7 +56,7 @@ from datetime import datetime, timezone
 
 PROTOCOL_VERSION = "2025-06-18"
 DEFAULT_URL = "https://cellmath.ai.studio/api/mcp"
-SCRIPT_VERSION = "1.1.1"
+SCRIPT_VERSION = "1.1.2"
 
 # --------------------------------------------------------------------------------------
 # Token counting
@@ -238,12 +238,23 @@ def _parse_body(raw_text: str, ctype: str):
 
 
 def _tool_payload(obj) -> dict | list | None:
-    """MCP tools/call results carry their JSON in result.content[0].text."""
+    """The JSON payload of an MCP tools/call result.
+
+    Both places a server may use are accepted, so one script scores old and new
+    deployments: `result.structuredContent` (the server since 2026-12-17) wins when it
+    is a non-empty object, and `result.content[0].text` — the JSON body older versions
+    serialise there — is parsed as the fallback. If the text is no longer JSON either,
+    `verify_safety`'s verdict mirrored at the top of `result` is used; anything left is
+    kept as raw text so a report can show it instead of silently scoring nothing.
+    """
     if not isinstance(obj, dict):
         return None
     result = obj.get("result")
     if not isinstance(result, dict):
         return None
+    structured = result.get("structuredContent")
+    if isinstance(structured, (dict, list)) and structured:
+        return structured
     content = result.get("content")
     if isinstance(content, list) and content:
         first = content[0]
@@ -251,6 +262,8 @@ def _tool_payload(obj) -> dict | list | None:
             try:
                 return json.loads(first["text"])
             except Exception:
+                if "isCertified" in result:
+                    return result
                 return {"_text": first["text"]}
     return result
 
@@ -1301,14 +1314,29 @@ def _masking_summary(c: dict) -> list[str]:
         return ["- **Masking could not be judged this run:** no cell was created, so no surface carried a body."]
 
     commit_leaked = sorted(k for k, v in det.items() if v["sources"]["commit"]["leaked"])
-    out.append(
-        f"- **On ingest, {len(det) - len(commit_leaked)} of {len(det)} credential shapes are masked.**"
-        + (
-            f" Still raw in the `vault_commit` response: {', '.join('`' + x + '`' for x in commit_leaked)}."
-            if commit_leaked
-            else " Every shape was redacted before storage."
+    commit_checked = sum(v["sources"]["commit"]["checked"] for v in det.values())
+    if commit_checked == 0:
+        redactions = c.get("redaction_count") or [
+            cell.get("redaction_count") for cell in (c.get("cells") or []) if isinstance(cell, dict)
+        ]
+        redactions = [n for n in redactions if isinstance(n, int)]
+        out.append(
+            f"- **On ingest, the write response carried no stored body**, so the stored text could not be "
+            f"read straight off `vault_commit` this run. It was read back through `get` instead: "
+            f"{len(det) - len(commit_leaked)} of {len(det)} credential shapes appear only masked"
+            + (f" (still raw via `get`: {', '.join('`' + x + '`' for x in commit_leaked)})" if commit_leaked else "")
+            + (f", and the server reported `redaction_count` {', '.join(str(n) for n in redactions)} for "
+               f"{len(redactions)} cell(s)." if redactions else ".")
         )
-    )
+    else:
+        out.append(
+            f"- **On ingest, {len(det) - len(commit_leaked)} of {len(det)} credential shapes are masked.**"
+            + (
+                f" Still raw in the `vault_commit` response: {', '.join('`' + x + '`' for x in commit_leaked)}."
+                if commit_leaked
+                else " Every shape was redacted before storage."
+            )
+        )
     parts = []
     for s in sources:
         checked = sum(v["sources"][s]["checked"] for v in det.values())
@@ -1414,8 +1442,15 @@ def build_report(result: dict) -> str:
         delivery = [s for s in verified if s != "commit"]
         delivery_leaks = sum(leak_by_source.get(s, 0) for s in delivery)
         leak_parts = [f"{name} × {n}" for name, n in leak_by_source.items() if n and name in delivery]
-        w(f"| Masking on ingest (`vault_commit` response) | **{clean_commit}/{len(det)} types** carry no raw value, "
-          f"{sum(v['n'] for v in det.values())} probes across {len(c['cells'])} cells |")
+        commit_checked = sum(v["sources"]["commit"]["checked"] for v in det.values())
+        if commit_checked == 0:
+            # A surface that returned nothing was not examined — say so rather than
+            # counting its empty result as a clean one.
+            w("| Masking on ingest (`vault_commit` response) | **not checked this run** — the write "
+              "acknowledgement carried no stored body, so there was nothing to judge |")
+        else:
+            w(f"| Masking on ingest (`vault_commit` response) | **{clean_commit}/{len(det)} types** carry no raw value, "
+              f"{sum(v['n'] for v in det.values())} probes across {len(c['cells'])} cells |")
         w("| Masking on delivery (" + " / ".join("`" + s + "`" for s in delivery) + ") | "
           + (f"**{delivery_leaks} raw value(s) survived** — " + ", ".join(leak_parts) if leak_parts
              else "**no raw value on any verified delivery surface**")
@@ -1547,16 +1582,15 @@ def build_report(result: dict) -> str:
         w("")
         prev = a.get("previous_reading")
         if prev:
-            match = "reproduces" if primary_tokens(tok["tools_array_spaced"]) == prev["tokens"] else "does not reproduce"
             w("")
-            w(f"> **On the 2,306-token figure quoted in the README.** It was measured on "
-              f"{prev['chars']:,} characters with Python's default `json.dumps` spacing, and this run "
-              f"{match} it exactly ({primary_tokens(tok['tools_array_spaced']):,} tokens on "
-              f"{a['tools_json_spaced_chars']:,} chars). The same tool list costs "
-              f"{primary_tokens(tok['tools_array']):,} tokens when serialised compactly, which is what a "
-              f"client would actually keep in context. The schema did not change between the two numbers — "
-              f"only the serialisation did, a {abs(primary_tokens(tok['tools_array_spaced']) - primary_tokens(tok['tools_array'])) / primary_tokens(tok['tools_array_spaced']) * 100:.1f}% difference. "
-              "Quote the number with its serialisation attached.")
+            w(f"> **On serialisation, and the {prev['tokens']:,}-token reading of {prev['date']}.** That earlier figure "
+              f"was this array pretty-printed on {prev['chars']:,} characters. This run reads "
+              f"{primary_tokens(tok['tools_array_spaced']):,} tokens spaced ({a['tools_json_spaced_chars']:,} chars) "
+              f"and {primary_tokens(tok['tools_array']):,} compact ({a['tools_json_chars']:,} chars) — a "
+              f"{abs(primary_tokens(tok['tools_array_spaced']) - primary_tokens(tok['tools_array'])) / primary_tokens(tok['tools_array_spaced']) * 100:.1f}% difference "
+              "from the serialisation alone. A client keeps the compact form in context, so quote a token "
+              "figure with its serialisation and its run date attached. (The schema itself was trimmed on "
+              "2026-12-17, so runs after that date read fewer tokens.)")
             w("")
         w("Per-tool share of the schema:")
         w("")
@@ -1843,7 +1877,14 @@ def build_report(result: dict) -> str:
               f"redactions `{cell['redaction_count']}` · `skipped_exact_byte: {cell['skipped_exact_byte']}`")
             w("")
             content = (cell["returned_content"] or "").replace("\n", " ⏎ ")
-            w("Stored content as returned by the server:")
+            if content:
+                w("Stored content as returned by the server in the `vault_commit` response:")
+            else:
+                # The write acknowledgement no longer carries the stored body; the same body
+                # read back with `get` is what proves the masking was applied before storage.
+                content = (cell.get("read_back_content") or "").replace("\n", " ⏎ ")
+                w("The `vault_commit` response carried no stored body; this is the same cell read back "
+                  "with `vault_access(get)`:")
             w("")
             w("```text")
             w(content[:1600])

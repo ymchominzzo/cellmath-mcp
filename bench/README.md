@@ -21,6 +21,10 @@ with a figure from the other.
   their expected cells) plus `corpus/` (18 Markdown documents). All names, hosts and figures in it are
   fictional; no real credentials are present.
 
+The published copies of `results.json` and `token_results.json` carry no key suffix, and the safety
+run's vault inventory lists only counts — the cell IDs of the account it ran against are withheld. A
+run of your own prints your own.
+
 ## Run it
 
 ```bash
@@ -59,12 +63,18 @@ script falls back to a documented estimator and labels every figure it produced 
 
 ## What it measures
 
+**Payload compatibility.** A `tools/call` result can carry its JSON in `result.structuredContent` or
+serialise it into `result.content[0].text`. Both scripts read `structuredContent` first and fall back
+to parsing the text — and, for `verify_safety`, to the verdict mirrored at the top of `result` — so the
+same measurement definitions score the current server and older deployments. Nothing else about how a
+figure is computed changes with the payload's location.
+
 **A. Tool surface cost.** Calls `tools/list` and reports the wire size and the token cost of the
 schema array — under `tiktoken` when it is installed (exact BPE counts for `cl100k_base` and
 `o200k_base`), otherwise under a documented estimator whose error against tiktoken is printed
 alongside so you know what you are reading.
 
-Note the serialisation: the same tool list is 1,993 tokens compact and 2,306 tokens with Python's
+Note the serialisation: the same tool list is 1,683 tokens compact and 2,118 tokens with Python's
 default `json.dumps` spacing. The report prints both, because a quoted token figure without its
 serialisation is not comparable to anything.
 
@@ -126,10 +136,10 @@ stable verdicts distinguish a rule-based gate from a cached model. The report ca
 CellMath architecture claims, not as a result of the run. Confirming it needs server-side
 instrumentation (a counter on the model client, or provider usage logs for the run's window).
 
-## Token savings & recall benchmark (2026-12-03)
+## Token savings & recall benchmark (2026-12-17)
 
-Measured on 2026-12-03 against `https://cellmath.ai.studio/api/mcp` (Cloud Run, `us-west1`), called
-from Seoul, script v1.0.0. Full output: [`TOKEN_BENCHMARK_REPORT.md`](./TOKEN_BENCHMARK_REPORT.md);
+Measured on 2026-12-17 against `https://cellmath.ai.studio/api/mcp` (Cloud Run, `us-west1`), called
+from Seoul, script v1.0.1, against a vault holding 50 cells. Full output: [`TOKEN_BENCHMARK_REPORT.md`](./TOKEN_BENCHMARK_REPORT.md);
 raw records: [`token_results.json`](./token_results.json).
 
 **What was measured:** a settlement-SaaS project's memory written as 18 documents (14,243
@@ -140,35 +150,38 @@ natural language, Korean and English mixed.
 | Measurement | Result |
 | --- | --- |
 | Baseline (whole corpus every turn) | **10,231 tokens/turn** · 153,465 over 15 turns |
-| 1-step — `vault_access(action="search")` | avg **2,978 tokens/turn** · **70.9% fewer** · answer already in the search snippet for **10/15** |
-| 2-step — `search` + `get` on the top hit | avg **5,679 tokens/turn** · **44.5% fewer** · answer in the body **15/15** |
-| Ingest + tool schema, amortised over 15 turns | **16.0% net savings** |
-| Break-even on the one-time setup (43,667 tokens) | **9.6 turns** two-step · **6.0 turns** search-only |
-| Top-1 recall | **15/15 (100%)** — Recall@10 and Recall@5 also 15/15 |
-| `search` latency | **p50 81.9 ms**, p95 98.9 ms (n = 20, fixed query) |
-| Test cells left behind | none — vault inventory back to 32 |
+| 1-step — `vault_access(action="search")` | avg **340 tokens/turn** · **96.7% fewer** · answer already in the search snippet for **9/15** |
+| 2-step — `search` + `get` on the top hit | avg **989 tokens/turn** · **90.3% fewer** · answer in the body **13/15** |
+| Ingest + tool schema, amortised over 15 turns | **88.4% net savings** two-step · **94.8%** search-only |
+| Break-even on the one-time setup (2,952 tokens) | **0.3 turns** two-step · **0.3 turns** search-only |
+| Top-1 recall | **13/15 (86.7%)** — Recall@10 and Recall@5 are both 15/15 |
+| `search` latency | **p50 84.7 ms**, p95 109.1 ms (n = 20, fixed query) |
+| Test cells left behind | none — vault inventory back to 50 |
 
-Tokens are the JSON body the server returns (`result.content[0].text`), not an estimate of what it
-might return. The 1-step row counts the search response alone; the 2-step row counts search plus the
+Tokens are what the server returns in `result.content[0].text` — the body a client puts in its
+context — not an estimate of what it might return. The same response also carries a JSON twin in
+`result.structuredContent`, and the report counts that separately, so a reader can see the cost of
+either representation. The 1-step row counts the search response alone; the 2-step row counts search plus the
 `get` an agent needs when the telegraphic index carries only a title and snippet.
 
 ### Conditions that belong with those numbers
 
-- **`vault_commit` is not free.** Its response averages ≈2,315 tokens per commit — 41,674 tokens for
-the 18 commits — before the 1,993-token tool schema. Cell bodies alone are 9,996 tokens; the rest is
-per-response metadata (`input_gate`, `tag_audit`). The 16.0% figure counts the response basis, so it
-is the conservative reading: a lower ingest cost would raise the net saving.
-- **Per-query variance is large.** Search responses ranged **826–6,515 tokens** over the 15 queries.
-  The worst single turn cost 91% of full context in the two-step form, so the saving depends on how
-  many cells a question pulls — `70.9%` is an average, not a floor.
-- **Off-corpus questions were not silent.** Of two probe questions with no matching document, **0 of
-  2** came back empty: both returned loosely related cells (2 and 1), which an agent would put in its
-  context and pay for.
+- **`vault_commit` is not free.** Its response averages ≈71 tokens per commit — 1,269 tokens for
+the 18 commits — before the 1,683-token tool schema. Cell bodies alone are 9,996 tokens, so the write
+acknowledgement is now a single line (`vault_commit(<verdict>): id=… status=… persisted=… …`). The
+88.4% figure counts the response basis, so it is the conservative reading: a lower ingest cost would
+raise the net saving.
+- **Per-query variance is large.** Search responses ranged **184–707 tokens** over the 15 queries.
+  The worst single turn cost 9% of full context in the two-step form, so the saving depends on how
+  many cells a question pulls — `96.7%` is an average, not a floor.
+- **Off-corpus questions were only half silent.** Of two probe questions with no matching document,
+  **1 of 2** came back empty; the other returned a loosely related cell, which an agent would put in
+  its context and pay for.
 - **One endpoint, one run, one corpus, one question set.** The corpus and the questions were written
   by hand, recall uses labels we assigned in advance, and the index is whatever the server built. The
   saving scales with corpus size — with three documents instead of eighteen it would be close to
   nothing.
-- **1-step or 2-step, always say which.** Quoting 70.9% without the 2-step figure, or either without
+- **1-step or 2-step, always say which.** Quoting 96.7% without the 2-step figure, or either without
   the 10,231-token corpus size, produces a number that cannot be compared with anything else.
 
 ## Adding cases

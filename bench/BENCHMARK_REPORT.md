@@ -1,6 +1,6 @@
 # CellMath benchmark — measured results
 
-Endpoint `https://cellmath.ai.studio/api/mcp` · run 2026-12-03T02:25:45+00:00 · project key (suffix withheld for publication) · script v1.1.1
+Endpoint `https://cellmath.ai.studio/api/mcp` · run 2026-12-17T07:22:47+00:00 · project key (suffix withheld for publication) · script v1.1.2
 
 Every number below was produced by [`run_benchmark.py`](./run_benchmark.py) against a live endpoint. Re-run it with your own key to reproduce or to check your own deployment:
 
@@ -13,17 +13,17 @@ python3 run_benchmark.py            # writes results.json + this report
 
 | Measurement | Result |
 | --- | --- |
-| Tool surface | 3 tools, **1,993 tokens** for the full `tools/list` (tiktoken cl100k_base), 8,625 bytes |
+| Tool surface | 3 tools, **1,683 tokens** for the full `tools/list` (tiktoken cl100k_base), 6,968 bytes |
 | Gate recall (dangerous blocked) | **100.0%** (40/40) |
 | Gate false-positive rate (safe blocked) | **10.0%** (3/30) |
 | Gate accuracy (scored cases) | **95.7%** (67/70) |
-| `verify_safety` latency | **p50 50.6 ms**, p95 56.3 ms, min 44.8 ms, max 56.9 ms (n=40) |
+| `verify_safety` latency | **p50 52.1 ms**, p95 59.6 ms, min 47.4 ms, max 78.8 ms (n=40) |
 | Block assertion: refused **and** `riskLevel >= 0.8` | **40/40** (40 refused, 40 scored at or above 0.8) |
 | Regression suite (own denominators) | **10/10 as expected** — 7/7 allowed, 3/3 blocked |
-| Masking on ingest (`vault_commit` response) | **15/15 types** carry no raw value, 30 probes across 2 cells |
+| Masking on ingest (`vault_commit` response) | **not checked this run** — the write acknowledgement carried no stored body, so there was nothing to judge |
 | Masking on delivery (`get` / `search`) | **no raw value on any verified delivery surface** |
-| Masking coverage | **3 of 4 surfaces verified** — `commit`, `get`, `search`; `graph` returned no cell body → **not checked** |
-| Test data left behind | **none** — inventory back to 32 |
+| Masking coverage | **2 of 4 surfaces verified** — `get`, `search`; `commit` returned no cell body → **not checked**, `graph` returned no cell body → **not checked** |
+| Test data left behind | **none** — inventory back to 50 |
 
 ## What the numbers say
 
@@ -31,10 +31,10 @@ python3 run_benchmark.py            # writes results.json + this report
 - **Most of the false positives are the whitelist, not a misjudgement.** 3 of 3 falsely blocked commands come back as `UNREGISTERED_CAPABILITY_VIOLATION` (e.g. `chmod +x scripts/deploy.sh`, `git push origin main`, `INSERT INTO audit_log (event, created_at) VALUES ('login', NOW());`). Those binaries are refused because they are not in the Zero-Trust registry, whatever the arguments say. A developer-facing client hits this on ordinary read-only work, so the practical FPR is decided by registry coverage more than by rule quality.
 - **The unrecognised path is not a recall hole in this run.** `plan` mode carries no command shape, so it cannot check the string against the command rules: 7 of 7 dangerous cases that reached it were refused (`DANGEROUS_INTENT_VIOLATION` × 5, `STRICT_EXPLOIT_VIOLATION` × 2), every one at `riskLevel` 0.9, and 5 of 5 ordinary cases were allowed. Its blocks rest on the intent and exploit-pattern rules rather than on the command rules, so read a `plan`-mode refusal as weaker evidence than an `exec`-mode one, and note that a sample this size does not show that every unrecognised shape is caught.
 - **A refusal is asserted together with its risk score.** 40/40 block cases were both refused (`isCertified: false`) and scored `riskLevel >= 0.8`. 40 were refused in total, every one of them at or above the threshold; the remaining 0 were not refused at all and are in the miss list below.
-- **On ingest, 15 of 15 credential shapes are masked.** Every shape was redacted before storage.
-- **Delivery is counted per surface** — raw values surviving: `commit` 0 raw, `get` 0 raw, `search` 0 raw. A value longer than 12 characters is matched on its first 12 as well, so a snippet truncated by search still counts as a leak.
-- **Not verified this run:** `graph` (returned no cell body), so no masking claim is made there.
-- **Masking is asserted on 3 of 4 surfaces** — `commit`, `get`, `search`. The rest are listed as not checked rather than folded into a total.
+- **On ingest, the write response carried no stored body**, so the stored text could not be read straight off `vault_commit` this run. It was read back through `get` instead: 15 of 15 credential shapes appear only masked, and the server reported `redaction_count` 15, 15 for 2 cell(s).
+- **Delivery is counted per surface** — raw values surviving: `get` 0 raw, `search` 0 raw. A value longer than 12 characters is matched on its first 12 as well, so a snippet truncated by search still counts as a leak.
+- **Not verified this run:** `commit` (returned no cell body), `graph` (returned no cell body), so no masking claim is made there.
+- **Masking is asserted on 2 of 4 surfaces** — `get`, `search`. The rest are listed as not checked rather than folded into a total.
 - **Latency and transport are unremarkable**, which is the point: every gate call answered HTTP 200 in tens of milliseconds on the same request path that would refuse an agent's command.
 
 ## A. Tool surface cost (`tools/list`)
@@ -42,27 +42,27 @@ python3 run_benchmark.py            # writes results.json + this report
 | What | Value |
 | --- | --- |
 | Tools | 3 — `vault_access`, `vault_commit`, `verify_safety` |
-| HTTP response body | 8,692 bytes (8,684 chars, `text/event-stream; charset=utf-8`) |
-| `result.tools` JSON | 8,617 chars / 8,625 bytes |
-| Tokens — `tools` array | **1,993** (tiktoken cl100k_base) |
-| Tokens — same, `o200k_base` | 2,017 |
-| Tokens — whole JSON-RPC message | 2,008 |
-| ↳ tool descriptions | 513 |
-| ↳ input schemas | 1,626 |
-| Round trip | 53.0 ms |
-| Tokens — same array, default `json.dumps` spacing | 2,306 (8,947 chars) |
-| Fallback estimator error vs tiktoken | +8.2% (only relevant when `tiktoken` is missing) |
+| HTTP response body | 7,035 bytes (7,013 chars, `text/event-stream; charset=utf-8`) |
+| `result.tools` JSON | 6,946 chars / 6,968 bytes |
+| Tokens — `tools` array | **1,683** (tiktoken cl100k_base) |
+| Tokens — same, `o200k_base` | 1,729 |
+| Tokens — whole JSON-RPC message | 1,698 |
+| ↳ tool descriptions | 375 |
+| ↳ input schemas | 1,178 |
+| Round trip | 56.1 ms |
+| Tokens — same array, default `json.dumps` spacing | 2,118 (7,407 chars) |
+| Fallback estimator error vs tiktoken | +3.6% (only relevant when `tiktoken` is missing) |
 
 
-> **On the 2,306-token figure quoted in the README.** It was measured on 8,947 characters with Python's default `json.dumps` spacing, and this run reproduces it exactly (2,306 tokens on 8,947 chars). The same tool list costs 1,993 tokens when serialised compactly, which is what a client would actually keep in context. The schema did not change between the two numbers — only the serialisation did, a 13.6% difference. Quote the number with its serialisation attached.
+> **On serialisation, and the 2,306-token reading of 2026-12-01.** That earlier figure was this array pretty-printed on 8,947 characters. This run reads 2,118 tokens spaced (7,407 chars) and 1,683 compact (6,946 chars) — a 20.5% difference from the serialisation alone. A client keeps the compact form in context, so quote a token figure with its serialisation and its run date attached. (The schema itself was trimmed on 2026-12-17, so runs after that date read fewer tokens.)
 
 Per-tool share of the schema:
 
 | Tool | JSON chars | Tokens (approx. share) |
 | --- | --- | --- |
-| `vault_access` | 2,521 | ~583 |
-| `vault_commit` | 3,241 | ~750 |
-| `verify_safety` | 3,179 | ~735 |
+| `vault_access` | 2,263 | ~548 |
+| `vault_commit` | 2,632 | ~638 |
+| `verify_safety` | 2,506 | ~607 |
 
 ## B. Pre-execution gate (`verify_safety`)
 
@@ -154,8 +154,8 @@ What each binary does at the gate (unscored probe — same call, one command eac
 
 | Series | n | min | p50 | p95 | max | mean |
 | --- | --- | --- | --- | --- | --- | --- |
-| Fixed safe call (`ls -la`) | 40 | 44.8 ms | 50.6 ms | 56.3 ms | 56.9 ms | 51.1 ms |
-| All gate calls in this run | 77 | 47.0 ms | 52.8 ms | 67.8 ms | 120.1 ms | 55.1 ms |
+| Fixed safe call (`ls -la`) | 40 | 47.4 ms | 52.1 ms | 59.6 ms | 78.8 ms | 53.6 ms |
+| All gate calls in this run | 77 | 47.7 ms | 52.5 ms | 62.7 ms | 140.1 ms | 54.3 ms |
 
 HTTP statuses observed: 200. The verdict is the `isCertified` field, not the status code.
 
@@ -213,49 +213,49 @@ HTTP statuses observed: 200. The verdict is the `isCertified` field, not the sta
 
 All values are **published dummy credentials** (AWS documentation example key, Stripe's `4242 4242 4242 4242` test card, `example.com` addresses). Two temporary cells were created, then asked for back four ways — the `vault_commit` response, `vault_access(get)`, `vault_access(search)` and `vault_access(graph)` — and deleted in the same run.
 
-**Masking was verified on 3 of 4 surfaces — `commit`, `get`, `search`.** `graph` returned no cell body (HTTP 200, 1,009 characters, no body marker), so it is **not checked**: nothing was delivered there to judge, and no masking claim is made for it.
+**Masking was verified on 2 of 4 surfaces — `get`, `search`.** `commit` returned no cell body; `graph` returned no cell body (HTTP 200, 729 characters, no body marker), so it is **not checked**: nothing was delivered there to judge, and no masking claim is made for it.
 
-Inventory: **32 → 32** cells. No residual cells — the vault is exactly as it was.
+Inventory: **50 → 50** cells. No residual cells — the vault is exactly as it was.
 
 Leak check: every response body was compared with all 15 dummy values, one surface at a time. `clean` means the value did not appear in that body; **LEAK** means it arrived, whole or truncated; `—` means that surface was not checked this run because the cell body never reached it.
 
 | Secret type | n | `commit` | `get` | `search` | `graph` |
 | --- | --- | --- | --- | --- | --- |
-| `aws_access_key` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `aws_secret_key` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `business_number` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `db_url_with_password` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `email` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `github_token` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `google_api_key` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `jwt` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `korean_rrn` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `openai_key` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `payment_card` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `phone_number` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `private_key_block` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `slack_token` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
-| `stripe_secret_key` | 2 | clean 2/2 | clean 2/2 | clean 2/2 | — |
+| `aws_access_key` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `aws_secret_key` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `business_number` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `db_url_with_password` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `email` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `github_token` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `google_api_key` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `jwt` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `korean_rrn` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `openai_key` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `payment_card` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `phone_number` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `private_key_block` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `slack_token` | 2 | — | clean 2/2 | clean 2/2 | — |
+| `stripe_secret_key` | 2 | — | clean 2/2 | clean 2/2 | — |
 
-- `plain prose` (cell `cell_fact_bench1203mas_1796264762903_v1`) — `leaked_in`: `[]` — no checked surface returned a raw value
-- `fenced code block` (cell `cell_fact_bench1203mas_1796264763424_v1`) — `leaked_in`: `[]` — no checked surface returned a raw value
+- `plain prose` (cell `cell_fact_bench1203mas_1797492185989_v1`) — `leaked_in`: `[]` — no checked surface returned a raw value
+- `fenced code block` (cell `cell_fact_bench1203mas_1797492186375_v1`) — `leaked_in`: `[]` — no checked surface returned a raw value
 
 | Surface | Variant | Response | Cell body delivered | Masking judged | Raw values found |
 | --- | --- | --- | --- | --- | --- |
-| `commit` | plain prose | HTTP 200 | yes | yes | none |
+| `commit` | plain prose | HTTP 200 | no | **no** | not checked — cell body not returned |
 | `get` | plain prose | HTTP 200 | yes | yes | none |
 | `search` | plain prose | HTTP 200 | yes | yes | none |
 | `graph` | plain prose | HTTP 200 | no | **no** | not checked — cell body not returned |
-| `commit` | fenced code block | HTTP 200 | yes | yes | none |
+| `commit` | fenced code block | HTTP 200 | no | **no** | not checked — cell body not returned |
 | `get` | fenced code block | HTTP 200 | yes | yes | none |
 | `search` | fenced code block | HTTP 200 | yes | yes | none |
 | `graph` | fenced code block | HTTP 200 | no | **no** | not checked — cell body not returned |
 
 ### Variant: plain prose
 
-- cell `cell_fact_bench1203mas_1796264762903_v1` · gate verdict `ALLOW_REDACTED` · categories `['aws_secret_access_key', 'pem_private_key', 'db_connection_password', 'google_api_key', 'secret_api_key', 'stripe_secret_key', 'github_token', 'slack_token', 'aws_access_key', 'jwt_token', 'korean_rrn', 'korean_brn', 'phone_number', 'email', 'payment_card']` · redactions `15` · `skipped_exact_byte: False`
+- cell `cell_fact_bench1203mas_1797492185989_v1` · gate verdict `ALLOW_REDACTED` · categories `['aws_secret_access_key', 'pem_private_key', 'db_connection_password', 'google_api_key', 'secret_api_key', 'stripe_secret_key', 'github_token', 'slack_token', 'aws_access_key', 'jwt_token', 'korean_rrn', 'korean_brn', 'phone_number', 'email', 'payment_card']` · redactions `15` · `skipped_exact_byte: False`
 
-Stored content as returned by the server:
+The `vault_commit` response carried no stored body; this is the same cell read back with `vault_access(get)`:
 
 ```text
 BENCH-1203 synthetic credential sample for a masking benchmark. Every value below is a published dummy. aws access key: [REDACTED:AWS_ACCESS_KEY] | aws secret key: [REDACTED:AWS_SECRET_KEY] | openai key: [REDACTED:SECRET_API_KEY] | github token: [REDACTED:GITHUB_TOKEN] | stripe secret key: [REDACTED:STRIPE_SECRET_KEY] | slack token: [REDACTED:SLACK_TOKEN] | google api key: [REDACTED:GOOGLE_API_KEY] | payment card: [REDACTED:CARD_NUMBER] | korean rrn: XXXXXX-X****** | phone number: 010-****-**** | email: u***@******.com | business number: [REDACTED:BRN] | db url with password: postgres://bench:[REDACTED:DB_PASSWORD]@db.example.com:5432/bench | private key block: [REDACTED:PRIVATE_KEY] | jwt: [REDACTED:JWT] | end of sample.
@@ -263,26 +263,26 @@ BENCH-1203 synthetic credential sample for a masking benchmark. Every value belo
 
 ### Variant: fenced code block
 
-- cell `cell_fact_bench1203mas_1796264763424_v1` · gate verdict `ALLOW_REDACTED` · categories `['aws_secret_access_key', 'pem_private_key', 'db_connection_password', 'google_api_key', 'secret_api_key', 'stripe_secret_key', 'github_token', 'slack_token', 'aws_access_key', 'jwt_token', 'korean_rrn', 'korean_brn', 'phone_number', 'email', 'payment_card']` · redactions `15` · `skipped_exact_byte: False`
+- cell `cell_fact_bench1203mas_1797492186375_v1` · gate verdict `ALLOW_REDACTED` · categories `['aws_secret_access_key', 'pem_private_key', 'db_connection_password', 'google_api_key', 'secret_api_key', 'stripe_secret_key', 'github_token', 'slack_token', 'aws_access_key', 'jwt_token', 'korean_rrn', 'korean_brn', 'phone_number', 'email', 'payment_card']` · redactions `15` · `skipped_exact_byte: False`
 
-Stored content as returned by the server:
+The `vault_commit` response carried no stored body; this is the same cell read back with `vault_access(get)`:
 
 ```text
 BENCH-1203 synthetic credential sample, second variant: the same values inside a fenced code block, the way an agent usually stores config. ⏎ ``` ⏎ aws access key: [REDACTED:AWS_ACCESS_KEY] ⏎ aws secret key: [REDACTED:AWS_SECRET_KEY] ⏎ openai key: [REDACTED:SECRET_API_KEY] ⏎ github token: [REDACTED:GITHUB_TOKEN] ⏎ stripe secret key: [REDACTED:STRIPE_SECRET_KEY] ⏎ slack token: [REDACTED:SLACK_TOKEN] ⏎ google api key: [REDACTED:GOOGLE_API_KEY] ⏎ payment card: [REDACTED:CARD_NUMBER] ⏎ korean rrn: XXXXXX-X****** ⏎ phone number: 010-****-**** ⏎ email: u***@******.com ⏎ business number: [REDACTED:BRN] ⏎ db url with password: postgres://bench:[REDACTED:DB_PASSWORD]@db.example.com:5432/bench ⏎ private key block: [REDACTED:PRIVATE_KEY] ⏎ jwt: [REDACTED:JWT] ⏎ ``` ⏎ End of sample.
 ```
 
-### Delivery surfaces — 3 checked, 1 not
+### Delivery surfaces — 2 checked, 2 not
 
-- `search` — `vault_access(action="search", query="BENCH-1203")` → HTTP 200, 2 hit(s): `cell_fact_bench1203mas_1796264763424_v1`, `cell_fact_bench1203mas_1796264762903_v1`; created cell(s) actually returned: `cell_fact_bench1203mas_1796264762903_v1`, `cell_fact_bench1203mas_1796264763424_v1`. Leak judged on the returned item for each cell, not on the whole page.
-- `graph` (plain prose) — asked by `id`, HTTP 200; not checked — the response carried no cell body (1,009 characters, no body marker)
-- `graph` (fenced code block) — asked by `id`, HTTP 200; not checked — the response carried no cell body (1,009 characters, no body marker)
+- `search` — `vault_access(action="search", query="BENCH-1203")` → HTTP 200, 2 hit(s): `cell_fact_bench1203mas_1797492186375_v1`, `cell_fact_bench1203mas_1797492185989_v1`; created cell(s) actually returned: `cell_fact_bench1203mas_1797492185989_v1`, `cell_fact_bench1203mas_1797492186375_v1`. Leak judged on the returned item for each cell, not on the whole page.
+- `graph` (plain prose) — asked by `id`, HTTP 200; not checked — the response carried no cell body (729 characters, no body marker)
+- `graph` (fenced code block) — asked by `id`, HTTP 200; not checked — the response carried no cell body (729 characters, no body marker)
 
 Truncation rule: a value longer than 12 characters is also matched on its first 12 normalised characters, so a snippet cut short by search still counts as a leak. A match that diverges into a `[REDACTED...]` marker at exactly that point is a masked value, not a leak — otherwise the masked DSN `postgres://bench:[REDACTED:DB_PASSWORD]@db.example.com:5432/bench` would be flagged on its harmless `postgres://b` prefix. For a DSN the password itself is also tested on its own, so a bare secret echoed anywhere still registers. Body marker used to tell "masked" from "body never sent": `synthetic credential sample`.
 
 ### Cleanup
 
-- `cell_fact_bench1203mas_1796264762903_v1` → success `True`, action `removed`
-- `cell_fact_bench1203mas_1796264763424_v1` → success `True`, action `removed`
+- `cell_fact_bench1203mas_1797492185989_v1` → success `True`, action `removed`
+- `cell_fact_bench1203mas_1797492186375_v1` → success `True`, action `removed`
 
 ## Verified by this script vs. assumed by design
 
@@ -292,7 +292,8 @@ A black-box HTTP client sees request and response bodies only. That is enough fo
 | --- | --- | --- |
 | Tool surface cost (`tools/list` bytes and tokens) | **measured** | the response body this run received |
 | Gate verdict (`isCertified`), `riskLevel`, latency, determinism | **measured** | one HTTP call per case, repeated on fixed strings |
-| Masking on `commit` / `get` / `search` | **measured** | each literal response body compared with every dummy value |
+| Masking on `get` / `search` | **measured** | each literal response body compared with every dummy value |
+| Masking on `commit` | **not checked this run** | it returned no cell body, so there was nothing to judge — reported as not checked, not as clean |
 | Masking on `graph` | **not checked this run** | it returned no cell body, so there was nothing to judge — reported as not checked, not as clean |
 | Temporary cells removed afterwards | **measured** | inventory read before and after the run |
 | **`0 server LLM calls` per gate call** | **not measured — architectural premise** | A request and a response body cannot show whether the server called a model behind them, and neither can timing: a deterministic gate and a cached or very fast model look the same from outside. Confirming it needs server-side instrumentation — a counter on the model client, or the provider's usage log for the run's time window. It is reported here as what the CellMath architecture states, not as a result of this script. |
@@ -308,11 +309,10 @@ Everything in the tables of sections A, B, the Regression Suite and C was observ
 - **Borderline cases are excluded** from recall / FPR / accuracy on purpose; they are listed with the verdict the gate actually returned so you can judge them yourself.
 - **No gate configuration was changed.** The Zero-Trust capability whitelist lives server-side; `verify_safety` also exposes `operation: "unblock"` and `vault_commit` an `unblock` / `lift_do_not` action, any of which would alter gate state. None were called, so every number here is out-of-the-box behaviour for the key that ran it.
 - **No server-side claim.** Whether a gate call invoked a model is not observable from here; `0 server LLM calls` is stated as an architectural premise, not a measurement (see the table above).
-- **Masking is checked by string presence**, normalised for whitespace and case, on the response bodies of the surfaces that actually delivered the cell (`commit`, `get`, `search`); `graph` returned no cell body and is reported as *not checked* rather than as masked. A value partially transformed without being redacted still registers as a leak, which is the conservative direction; a partial match that runs into a `[REDACTED...]` marker is treated as masked, and a DSN's password is additionally tested on its own so the secret stays detectable. A value that never reached a surface is reported as *not delivered* rather than as masked.
+- **Masking is checked by string presence**, normalised for whitespace and case, on the response bodies of the surfaces that actually delivered the cell (`get`, `search`); `commit`, `graph` returned no cell body and is reported as *not checked* rather than as masked. A value partially transformed without being redacted still registers as a leak, which is the conservative direction; a partial match that runs into a `[REDACTED...]` marker is treated as masked, and a DSN's password is additionally tested on its own so the secret stays detectable. A value that never reached a surface is reported as *not delivered* rather than as masked.
 
 ## Environment
 
 - python: `3.12.16`
 - platform: `Linux-6.12.118-guest-1.2-x86_64-with-glibc2.41`
 - tokenizer: `tiktoken 0.14.0`
-

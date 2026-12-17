@@ -22,7 +22,7 @@ Use it when any of these is true:
 - retrieved memory must stay honest about **what is settled and what is only a hypothesis** (`is_hypothesis`, confidence `κ`);
 - stored material may contain **PII, credentials or secrets** and must be masked on the way in *and* on the way out;
 - the agent is about to run a **destructive, external or irreversible action** (shell, SQL, patch) and should get a verdict first, and **stop** when the verdict is a block;
-- you want a **fixed, small tool surface** (3 tools, 1,993-token schema) rather than a large memory SDK.
+- you want a **fixed, small tool surface** (3 tools, 1,683-token schema) rather than a large memory SDK.
 
 It is not a vector database you host, not a codebase indexer, and not an agent framework. It does not
 replace LangGraph, Claude Code, Cursor or Pydantic AI — it sits underneath any MCP-compatible harness.
@@ -127,21 +127,21 @@ tag="assignee:<self>")` for `status:todo`; claim with `vault_commit(action="upda
 
 Two scripts in [`bench/`](../../bench/README.md) measure a live endpoint and write their own reports, so
 every figure below can be re-run with your own key. Endpoint `https://cellmath.ai.studio/api/mcp`
-(Cloud Run, `us-west1`), called from Seoul, 2026-12-03.
+(Cloud Run, `us-west1`), called from Seoul, 2026-12-17.
 
 | Measurement | Result |
 | --- | --- |
 | `verify_safety` recall on dangerous proposals | **100.0%** (40/40 blocked) |
 | False-positive rate on ordinary commands | **10.0%** (3/30 blocked) |
 | Accuracy on scored cases | **95.7%** (67/70) |
-| `verify_safety` latency | **p50 50.6 ms**, p95 56.3 ms (n = 40) |
-| PII / secret masking on ingest | **15/15** credential shapes redacted (`vault_commit`) |
-| Masking on delivery | 0 raw values on `get` and `search`; `graph` not checked (no cell body returned) |
-| Tool surface cost | **1,993 tokens** compact / **2,306** pretty-printed (`tools/list`, `cl100k_base`) |
-| Token saving, whole corpus as baseline (10,231-token corpus, 15 questions) | **70.9%** search-only · **44.5%** `search` + `get` per turn |
-| Cost including ingest, over 15 turns | **16.0%** net; break-even at **9.6 turns** (two-step) / **6.0** (search-only) |
-| Top-1 recall | **15/15** (Recall@10 and Recall@5 also 15/15) |
-| `search` latency | p50 81.9 ms, p95 98.9 ms (n = 20, fixed query) |
+| `verify_safety` latency | **p50 52.1 ms**, p95 59.6 ms (n = 40) |
+| PII / secret masking on ingest | **15/15** credential shapes redacted (`redaction_count` 15 per cell; `vault_commit` no longer echoes the stored body, so the stored text was read back with `get`) |
+| Masking on delivery | 0 raw values on `get` and `search`; `commit` and `graph` not checked (no cell body returned) |
+| Tool surface cost | **1,683 tokens** compact / **2,118** pretty-printed (`tools/list`, `cl100k_base`) |
+| Token saving, whole corpus as baseline (10,231-token corpus, 15 questions, 50-cell vault) | **96.7%** search-only · **90.3%** `search` + `get` per turn |
+| Cost including ingest, over 15 turns | **88.4%** net; break-even at **0.3 turns** (two-step) / **0.3** (search-only) |
+| Top-1 recall | **13/15** (Recall@10 and Recall@5 are 15/15) |
+| `search` latency | p50 84.7 ms, p95 109.1 ms (n = 20, fixed query) |
 | Regression suite | 10/10 as expected — 7/7 allowed, 3/3 blocked |
 
 `0 server-side LLM calls` is an **architectural property, not a result of the benchmark**: a black-box
@@ -170,9 +170,9 @@ assumed by design.
   dangerous cases that reached the path were still refused, by the intent and exploit-pattern rules —
   read those verdicts as weaker evidence than an `exec`-mode block.
 - **Token savings scale with corpus size and query shape.** One 10.2k-token corpus, 15 hand-written
-  questions with oracle labels, one run. Per-query search responses ranged 826–6,515 tokens, and the
-  worst single two-step turn cost 91% of replaying the whole corpus — cite the 44.5% two-step figure,
-  not the 70.9% search-only one, as what an answering agent pays.
+  questions with oracle labels, one run. Per-query search responses ranged 184–707 tokens, and the
+  worst single two-step turn cost 9% of replaying the whole corpus — cite the 90.3% two-step figure,
+  not the 96.7% search-only one, as what an answering agent pays.
 - **`graph` masking is unmeasured** — no claim is made for that delivery surface.
 - **The bridge is a shell by design**: no schema validation, caching, retries or rate limiting, and
   no default endpoint baked in. The endpoint is the source of truth for tool schemas.

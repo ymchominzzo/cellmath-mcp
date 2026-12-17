@@ -1,10 +1,10 @@
 {
   "meta": {
     "script": "cellmath-bench/run_token_benchmark.py",
-    "script_version": "1.0.0",
+    "script_version": "1.0.1",
     "endpoint": "https://cellmath.ai.studio/api/mcp",
-    "started_at": "2026-12-03T10:09:27+00:00",
-    "key_last4": "9b3a",
+    "started_at": "2026-12-17T07:23:20+00:00",
+    "key_last4": null,
     "latency_query": "환불 멱등키",
     "limit_query": "배포 규칙",
     "environment": {
@@ -19,7 +19,7 @@
         "version": "2.5.0"
       }
     },
-    "finished_at": "2026-12-03T10:09:57+00:00"
+    "finished_at": "2026-12-17T07:23:51+00:00"
   },
   "corpus": {
     "chars": 14243,
@@ -505,176 +505,176 @@
       "verify_safety"
     ],
     "count": 3,
-    "tokens_compact": 1993,
-    "tokens_spaced": 2306,
-    "wire_tokens": 2014,
-    "ms": 49.5
+    "tokens_compact": 1683,
+    "tokens_spaced": 2118,
+    "wire_tokens": 1704,
+    "ms": 52.5
   },
   "ingest": [
     {
       "key": "01",
       "file": "01-adr-001-append-only-ledger.md",
-      "id": "cell_fact_nimbusadr001_1796292568082_v1",
+      "id": "cell_fact_nimbusadr001_1797492201053_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 340.5,
-      "wire_tokens": 2705,
-      "body_tokens": 2411,
+      "ms": 338.4,
+      "wire_tokens": 338,
+      "body_tokens": 64,
       "sent_content_tokens": 679,
-      "returned_content_tokens": 679,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "02",
       "file": "02-inc-2026-10-14-firestore-index.md",
-      "id": "cell_fact_nimbusinc202_1796292568547_v1",
+      "id": "cell_fact_nimbusinc202_1797492201512_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 370.8,
-      "wire_tokens": 2619,
-      "body_tokens": 2326,
+      "ms": 387.1,
+      "wire_tokens": 348,
+      "body_tokens": 64,
       "sent_content_tokens": 587,
-      "returned_content_tokens": 587,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "03",
       "file": "03-inc-2026-11-02-coldstart.md",
-      "id": "cell_fact_nimbusinc202_1796292569045_v1",
+      "id": "cell_fact_nimbusinc202_1797492202023_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 378.0,
-      "wire_tokens": 2611,
-      "body_tokens": 2315,
+      "ms": 376.8,
+      "wire_tokens": 357,
+      "body_tokens": 64,
       "sent_content_tokens": 547,
-      "returned_content_tokens": 547,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "04",
       "file": "04-pay-gateway-contract.md",
-      "id": "cell_fact_nimbus결제게이트웨_1796292569545_v1",
+      "id": "cell_fact_nimbus결제게이트웨_1797492203549_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 377.5,
-      "wire_tokens": 2758,
-      "body_tokens": 2459,
+      "ms": 1370.0,
+      "wire_tokens": 364,
+      "body_tokens": 69,
       "sent_content_tokens": 691,
-      "returned_content_tokens": 691,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "05",
       "file": "05-pay-refund-idempotency.md",
-      "id": "cell_fact_nimbus환불처리규칙_1796292570050_v1",
+      "id": "cell_fact_nimbus환불처리규칙_1797492204011_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 372.8,
-      "wire_tokens": 2659,
-      "body_tokens": 2366,
+      "ms": 372.3,
+      "wire_tokens": 368,
+      "body_tokens": 72,
       "sent_content_tokens": 606,
-      "returned_content_tokens": 606,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "06",
       "file": "06-deploy-release-rules.md",
-      "id": "cell_fact_nimbus배포규칙re_1796292570546_v1",
+      "id": "cell_fact_nimbus배포규칙re_1797492204507_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 382.0,
-      "wire_tokens": 2577,
-      "body_tokens": 2282,
+      "ms": 374.7,
+      "wire_tokens": 360,
+      "body_tokens": 72,
       "sent_content_tokens": 524,
-      "returned_content_tokens": 524,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "07",
       "file": "07-env-topology.md",
-      "id": "cell_fact_nimbus운영환경지도_1796292571092_v1",
+      "id": "cell_fact_nimbus운영환경지도_1797492205003_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 372.8,
-      "wire_tokens": 2641,
-      "body_tokens": 2337,
+      "ms": 380.9,
+      "wire_tokens": 387,
+      "body_tokens": 86,
       "sent_content_tokens": 575,
-      "returned_content_tokens": 575,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "08",
       "file": "08-auth-session.md",
-      "id": "cell_fact_nimbus인증세션규칙_1796292571556_v1",
+      "id": "cell_fact_nimbus인증세션규칙_1797492205504_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 381.8,
-      "wire_tokens": 2547,
-      "body_tokens": 2247,
+      "ms": 379.0,
+      "wire_tokens": 353,
+      "body_tokens": 71,
       "sent_content_tokens": 497,
-      "returned_content_tokens": 497,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "09",
       "file": "09-pii-retention.md",
-      "id": "cell_fact_nimbus개인정보마스_1796292572061_v1",
+      "id": "cell_fact_nimbus개인정보마스_1797492206003_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 373.1,
-      "wire_tokens": 2769,
-      "body_tokens": 2448,
+      "ms": 384.9,
+      "wire_tokens": 434,
+      "body_tokens": 73,
       "sent_content_tokens": 570,
-      "returned_content_tokens": 565,
+      "returned_content_tokens": 0,
       "redaction_count": 4,
       "categories": [
         "korean_rrn",
@@ -692,171 +692,171 @@
     {
       "key": "10",
       "file": "10-rate-limits.md",
-      "id": "cell_fact_nimbusapi호출제_1796292572562_v1",
+      "id": "cell_fact_nimbusapi호출제_1797492206509_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 367.9,
-      "wire_tokens": 2489,
-      "body_tokens": 2195,
+      "ms": 379.0,
+      "wire_tokens": 378,
+      "body_tokens": 83,
       "sent_content_tokens": 454,
-      "returned_content_tokens": 454,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "11",
       "file": "11-test-data-policy.md",
-      "id": "cell_fact_nimbus테스트데이터_1796292573055_v1",
+      "id": "cell_fact_nimbus테스트데이터_1797492207007_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 382.1,
-      "wire_tokens": 2530,
-      "body_tokens": 2231,
+      "ms": 376.3,
+      "wire_tokens": 347,
+      "body_tokens": 67,
       "sent_content_tokens": 486,
-      "returned_content_tokens": 486,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "12",
       "file": "12-rollback-runbook.md",
-      "id": "cell_fact_nimbus롤백런북ro_1796292573559_v1",
+      "id": "cell_fact_nimbus롤백런북ro_1797492207507_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 376.4,
-      "wire_tokens": 2555,
-      "body_tokens": 2254,
+      "ms": 387.2,
+      "wire_tokens": 358,
+      "body_tokens": 71,
       "sent_content_tokens": 496,
-      "returned_content_tokens": 496,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "13",
       "file": "13-oncall-severity.md",
-      "id": "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
+      "id": "cell_fact_nimbus온콜에스컬레_1797492208020_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 373.0,
-      "wire_tokens": 2642,
-      "body_tokens": 2344,
+      "ms": 371.9,
+      "wire_tokens": 378,
+      "body_tokens": 74,
       "sent_content_tokens": 574,
-      "returned_content_tokens": 574,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "14",
       "file": "14-gcp-budget.md",
-      "id": "cell_fact_nimbusgcp비용예_1796292574558_v1",
+      "id": "cell_fact_nimbusgcp비용예_1797492208509_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 384.3,
-      "wire_tokens": 2557,
-      "body_tokens": 2264,
+      "ms": 380.6,
+      "wire_tokens": 346,
+      "body_tokens": 68,
       "sent_content_tokens": 527,
-      "returned_content_tokens": 527,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "15",
       "file": "15-api-versioning.md",
-      "id": "cell_fact_nimbusapi버전관_1796292575069_v1",
+      "id": "cell_fact_nimbusapi버전관_1797492209013_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 369.6,
-      "wire_tokens": 2437,
-      "body_tokens": 2138,
+      "ms": 381.5,
+      "wire_tokens": 341,
+      "body_tokens": 67,
       "sent_content_tokens": 403,
-      "returned_content_tokens": 403,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "16",
       "file": "16-search-korean-morphology.md",
-      "id": "cell_fact_nimbus한국어검색색_1796292575565_v1",
+      "id": "cell_fact_nimbus한국어검색색_1797492209514_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 378.8,
-      "wire_tokens": 2632,
-      "body_tokens": 2322,
+      "ms": 376.3,
+      "wire_tokens": 362,
+      "body_tokens": 70,
       "sent_content_tokens": 552,
-      "returned_content_tokens": 552,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "17",
       "file": "17-vector-db-selection.md",
-      "id": "cell_fact_nimbus벡터저장소선_1796292576070_v1",
+      "id": "cell_fact_nimbus벡터저장소선_1797492210017_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 375.7,
-      "wire_tokens": 2569,
-      "body_tokens": 2270,
+      "ms": 375.2,
+      "wire_tokens": 355,
+      "body_tokens": 70,
       "sent_content_tokens": 515,
-      "returned_content_tokens": 515,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     },
     {
       "key": "18",
       "file": "18-meeting-2026-11-28.md",
-      "id": "cell_fact_nimbus202611_1796292576568_v1",
+      "id": "cell_fact_nimbus202611_1797492210512_v1",
       "success": true,
-      "action": "CREATED",
+      "action": "DEMOTED_TO_HYPOTHESIS",
       "http": 200,
-      "ms": 376.4,
-      "wire_tokens": 2768,
-      "body_tokens": 2465,
+      "ms": 385.2,
+      "wire_tokens": 341,
+      "body_tokens": 64,
       "sent_content_tokens": 713,
-      "returned_content_tokens": 713,
-      "redaction_count": 0,
-      "categories": [],
+      "returned_content_tokens": 0,
+      "redaction_count": null,
+      "categories": null,
       "verdict": "ALLOW",
-      "warnings": [],
+      "warnings": null,
       "tag_ok": true,
       "error": null
     }
@@ -875,66 +875,54 @@
         "07",
         "03"
       ],
-      "expected_id": "cell_fact_nimbus운영환경지도_1796292571092_v1",
+      "expected_id": "cell_fact_nimbus운영환경지도_1797492205003_v1",
       "search": {
         "http": 200,
-        "ms": 155.0,
+        "ms": 94.5,
         "error": null,
-        "wire_tokens": 3836,
-        "body_tokens": 3357,
-        "minimal_tokens": 729,
-        "items_count": 5,
-        "total": 5,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 1530,
+        "body_tokens": 453,
+        "minimal_tokens": 208,
+        "structured_tokens": 1094,
+        "items_count": 2,
+        "total": 2,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbusinc202_1796292569045_v1",
-          "cell_fact_nimbus운영환경지도_1796292571092_v1",
-          "cell_fact_nimbusgcp비용예_1796292574558_v1",
-          "cell_fact_nimbusapi호출제_1796292572562_v1",
-          "cell_fact_nimbus롤백런북ro_1796292573559_v1"
+          "cell_fact_nimbusinc202_1797492202023_v1",
+          "cell_fact_nimbus운영환경지도_1797492205003_v1"
         ],
         "item_scores": [
-          62.28,
-          30.59,
-          9.09,
-          7.09,
-          5.55
+          48.98,
+          23.82
         ],
-        "top1_id": "cell_fact_nimbusinc202_1796292569045_v1",
+        "top1_id": "cell_fact_nimbusinc202_1797492202023_v1",
         "top1_title": "[Cell] [Nimbus] INC-2026-11-02 Cloud Run 콜드스타트 p95 4.2초",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 5
+            "ALLOW_PROVISIONAL": 2
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 470,
-            "remaining_tokens": 7530,
-            "budget_exceeded": false
-          }
+          "warnings_count": 3
         }
       },
       "rank": 1,
       "recall_at_10": true,
       "recall_at_5": true,
       "top1_correct": true,
-      "fact_in_search_any": true,
-      "fact_in_target_guidance": true,
+      "fact_in_search_any": false,
+      "fact_in_target_guidance": false,
       "two_step": {
-        "ms": 212.9,
-        "tokens_body": 6044,
-        "tokens_wire": 6852,
+        "ms": 150.6,
+        "tokens_body": 1167,
+        "tokens_wire": 3329,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbusinc202_1796292569045_v1",
-        "get_top1_tokens": 2687
+        "get_top1_id": "cell_fact_nimbusinc202_1797492202023_v1",
+        "get_top1_tokens": 714
       },
       "diagnostic_get_target": {
         "ran": true,
-        "id": "cell_fact_nimbus운영환경지도_1796292571092_v1",
-        "tokens": 2673,
+        "id": "cell_fact_nimbus운영환경지도_1797492205003_v1",
+        "tokens": 737,
         "fact_in_content": true
       }
     },
@@ -950,44 +938,32 @@
       "acceptable": [
         "03"
       ],
-      "expected_id": "cell_fact_nimbusinc202_1796292569045_v1",
+      "expected_id": "cell_fact_nimbusinc202_1797492202023_v1",
       "search": {
         "http": 200,
-        "ms": 71.7,
+        "ms": 74.2,
         "error": null,
-        "wire_tokens": 3248,
-        "body_tokens": 2850,
-        "minimal_tokens": 633,
-        "items_count": 4,
-        "total": 4,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 544,
+        "body_tokens": 186,
+        "minimal_tokens": 113,
+        "structured_tokens": 351,
+        "items_count": 1,
+        "total": 1,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbusinc202_1796292569045_v1",
-          "cell_fact_nimbusgcp비용예_1796292574558_v1",
-          "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
-          "cell_fact_nimbus배포규칙re_1796292570546_v1"
+          "cell_fact_nimbusinc202_1797492202023_v1"
         ],
         "item_scores": [
-          291.28,
-          8.51,
-          3.55,
-          3.55
+          228.72
         ],
-        "top1_id": "cell_fact_nimbusinc202_1796292569045_v1",
+        "top1_id": "cell_fact_nimbusinc202_1797492202023_v1",
         "top1_title": "[Cell] [Nimbus] INC-2026-11-02 Cloud Run 콜드스타트 p95 4.2초",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 4
+            "ALLOW_PROVISIONAL": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 374,
-            "remaining_tokens": 7626,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
@@ -997,12 +973,12 @@
       "fact_in_search_any": false,
       "fact_in_target_guidance": false,
       "two_step": {
-        "ms": 130.5,
-        "tokens_body": 5537,
-        "tokens_wire": 6264,
+        "ms": 128.7,
+        "tokens_body": 900,
+        "tokens_wire": 2343,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbusinc202_1796292569045_v1",
-        "get_top1_tokens": 2687
+        "get_top1_id": "cell_fact_nimbusinc202_1797492202023_v1",
+        "get_top1_tokens": 714
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1023,38 +999,32 @@
       "acceptable": [
         "04"
       ],
-      "expected_id": "cell_fact_nimbus결제게이트웨_1796292569545_v1",
+      "expected_id": "cell_fact_nimbus결제게이트웨_1797492203549_v1",
       "search": {
         "http": 200,
-        "ms": 58.9,
+        "ms": 65.2,
         "error": null,
-        "wire_tokens": 999,
-        "body_tokens": 851,
-        "minimal_tokens": 163,
+        "wire_tokens": 568,
+        "body_tokens": 194,
+        "minimal_tokens": 119,
+        "structured_tokens": 367,
         "items_count": 1,
         "total": 1,
-        "retrieval_mode": "telegraphic_index",
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus결제게이트웨_1796292569545_v1"
+          "cell_fact_nimbus결제게이트웨_1797492203549_v1"
         ],
         "item_scores": [
-          2.8
+          1.98
         ],
-        "top1_id": "cell_fact_nimbus결제게이트웨_1796292569545_v1",
+        "top1_id": "cell_fact_nimbus결제게이트웨_1797492203549_v1",
         "top1_title": "[Cell] [Nimbus] 결제 게이트웨이 계약·심사 제약 (PortOne V2)",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 1
+            "ALLOW_PROVISIONAL": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 96,
-            "remaining_tokens": 7904,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
@@ -1064,12 +1034,12 @@
       "fact_in_search_any": false,
       "fact_in_target_guidance": false,
       "two_step": {
-        "ms": 112.8,
-        "tokens_body": 3698,
-        "tokens_wire": 4182,
+        "ms": 119.2,
+        "tokens_body": 1060,
+        "tokens_wire": 2672,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus결제게이트웨_1796292569545_v1",
-        "get_top1_tokens": 2847
+        "get_top1_id": "cell_fact_nimbus결제게이트웨_1797492203549_v1",
+        "get_top1_tokens": 866
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1090,59 +1060,50 @@
       "acceptable": [
         "06"
       ],
-      "expected_id": "cell_fact_nimbus배포규칙re_1796292570546_v1",
+      "expected_id": "cell_fact_nimbus배포규칙re_1797492204507_v1",
       "search": {
         "http": 200,
-        "ms": 77.5,
+        "ms": 77.3,
         "error": null,
-        "wire_tokens": 3176,
-        "body_tokens": 2787,
-        "minimal_tokens": 650,
-        "items_count": 4,
-        "total": 4,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 699,
+        "body_tokens": 241,
+        "minimal_tokens": 137,
+        "structured_tokens": 466,
+        "items_count": 2,
+        "total": 2,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus배포규칙re_1796292570546_v1",
-          "cell_fact_nimbus202611_1796292576568_v1",
-          "cell_fact_nimbusgcp비용예_1796292574558_v1",
-          "cell_fact_nimbusinc202_1796292569045_v1"
+          "cell_fact_nimbus배포규칙re_1797492204507_v1",
+          "cell_fact_구조테스트재배포확인20_1797174296424_v1"
         ],
         "item_scores": [
-          25.91,
-          4.64,
-          2.8,
-          2.44
+          17.84,
+          17.55
         ],
-        "top1_id": "cell_fact_nimbus배포규칙re_1796292570546_v1",
+        "top1_id": "cell_fact_nimbus배포규칙re_1797492204507_v1",
         "top1_title": "[Cell] [Nimbus] 배포 규칙 release train",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 4
+            "ALLOW_PROVISIONAL": 1,
+            "ALLOW": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 376,
-            "remaining_tokens": 7624,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
       "recall_at_10": true,
       "recall_at_5": true,
       "top1_correct": true,
-      "fact_in_search_any": true,
+      "fact_in_search_any": false,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 132.0,
-        "tokens_body": 5419,
-        "tokens_wire": 6134,
+        "ms": 126.5,
+        "tokens_body": 933,
+        "tokens_wire": 2462,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus배포규칙re_1796292570546_v1",
-        "get_top1_tokens": 2632
+        "get_top1_id": "cell_fact_nimbus배포규칙re_1797492204507_v1",
+        "get_top1_tokens": 692
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1163,54 +1124,36 @@
       "acceptable": [
         "02"
       ],
-      "expected_id": "cell_fact_nimbusinc202_1796292568547_v1",
+      "expected_id": "cell_fact_nimbusinc202_1797492201512_v1",
       "search": {
         "http": 200,
-        "ms": 66.1,
+        "ms": 72.6,
         "error": null,
-        "wire_tokens": 6632,
-        "body_tokens": 5843,
-        "minimal_tokens": 1347,
-        "items_count": 9,
-        "total": 9,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 2918,
+        "body_tokens": 640,
+        "minimal_tokens": 321,
+        "structured_tokens": 2328,
+        "items_count": 3,
+        "total": 3,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbusinc202_1796292568547_v1",
-          "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
-          "cell_fact_nimbusadr001_1796292568082_v1",
-          "cell_fact_nimbusinc202_1796292569045_v1",
-          "cell_fact_nimbus테스트데이터_1796292573055_v1",
-          "cell_fact_nimbus배포규칙re_1796292570546_v1",
-          "cell_fact_nimbus환불처리규칙_1796292570050_v1",
-          "company_policy_braincell_identity_master_v1",
-          "cell_fact_nimbusgcp비용예_1796292574558_v1"
+          "cell_fact_nimbusinc202_1797492201512_v1",
+          "cell_fact_nimbus온콜에스컬레_1797492208020_v1",
+          "cell_fact_nimbusadr001_1797492201053_v1"
         ],
         "item_scores": [
-          98.22,
-          29.52,
-          26.6,
-          12.94,
-          6.58,
-          6.24,
-          6.24,
-          5.59,
-          4.35
+          78.17,
+          23.92,
+          21.27
         ],
-        "top1_id": "cell_fact_nimbusinc202_1796292568547_v1",
+        "top1_id": "cell_fact_nimbusinc202_1797492201512_v1",
         "top1_title": "[Cell] [Nimbus] INC-2026-10-14 복합 색인 누락으로 정산 목록 500",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 9
+            "ALLOW_PROVISIONAL": 3
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 845,
-            "remaining_tokens": 7155,
-            "budget_exceeded": false
-          }
+          "warnings_count": 6
         }
       },
       "rank": 1,
@@ -1220,12 +1163,12 @@
       "fact_in_search_any": true,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 128.0,
-        "tokens_body": 8489,
-        "tokens_wire": 9600,
+        "ms": 124.6,
+        "tokens_body": 1398,
+        "tokens_wire": 4794,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbusinc202_1796292568547_v1",
-        "get_top1_tokens": 2646
+        "get_top1_id": "cell_fact_nimbusinc202_1797492201512_v1",
+        "get_top1_tokens": 758
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1246,71 +1189,47 @@
       "acceptable": [
         "05"
       ],
-      "expected_id": "cell_fact_nimbus환불처리규칙_1796292570050_v1",
+      "expected_id": "cell_fact_nimbus환불처리규칙_1797492204011_v1",
       "search": {
         "http": 200,
-        "ms": 100.2,
+        "ms": 90.0,
         "error": null,
-        "wire_tokens": 7401,
-        "body_tokens": 6515,
-        "minimal_tokens": 1427,
-        "items_count": 10,
-        "total": 10,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 569,
+        "body_tokens": 194,
+        "minimal_tokens": 114,
+        "structured_tokens": 368,
+        "items_count": 1,
+        "total": 1,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus환불처리규칙_1796292570050_v1",
-          "cell_fact_nimbusadr001_1796292568082_v1",
-          "cell_fact_nimbus배포규칙re_1796292570546_v1",
-          "cell_fact_nimbusapi호출제_1796292572562_v1",
-          "cell_fact_nimbus결제게이트웨_1796292569545_v1",
-          "company_policy_braincell_identity_master_v1",
-          "cell_fact_nimbus개인정보마스_1796292572061_v1",
-          "cell_fact_nimbus운영환경지도_1796292571092_v1",
-          "cell_agent_governance_deterministic_v1",
-          "cell_fact_nimbus202611_1796292576568_v1"
+          "cell_fact_nimbus환불처리규칙_1797492204011_v1"
         ],
         "item_scores": [
-          32.14,
-          5.55,
-          5.55,
-          5.55,
-          5.55,
-          4.71,
-          2.39,
-          2.36,
-          2.32,
-          2.32
+          25.2
         ],
-        "top1_id": "cell_fact_nimbus환불처리규칙_1796292570050_v1",
+        "top1_id": "cell_fact_nimbus환불처리규칙_1797492204011_v1",
         "top1_title": "[Cell] [Nimbus] 환불 처리 규칙과 멱등성 키",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 10
+            "ALLOW_PROVISIONAL": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 949,
-            "remaining_tokens": 7051,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
       "recall_at_10": true,
       "recall_at_5": true,
       "top1_correct": true,
-      "fact_in_search_any": true,
+      "fact_in_search_any": false,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 157.3,
-        "tokens_body": 9275,
-        "tokens_wire": 10485,
+        "ms": 144.4,
+        "tokens_body": 975,
+        "tokens_wire": 2503,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus환불처리규칙_1796292570050_v1",
-        "get_top1_tokens": 2760
+        "get_top1_id": "cell_fact_nimbus환불처리규칙_1797492204011_v1",
+        "get_top1_tokens": 781
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1331,71 +1250,57 @@
       "acceptable": [
         "08"
       ],
-      "expected_id": "cell_fact_nimbus인증세션규칙_1796292571556_v1",
+      "expected_id": "cell_fact_nimbus인증세션규칙_1797492205504_v1",
       "search": {
         "http": 200,
-        "ms": 82.0,
+        "ms": 76.3,
         "error": null,
-        "wire_tokens": 5087,
-        "body_tokens": 4473,
-        "minimal_tokens": 812,
-        "items_count": 7,
-        "total": 7,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 1001,
+        "body_tokens": 374,
+        "minimal_tokens": 179,
+        "structured_tokens": 652,
+        "items_count": 3,
+        "total": 3,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus인증세션규칙_1796292571556_v1",
           "cell_session_st_causal_index_v1",
-          "company_policy_session_st_governance_v1",
-          "company_policy_braincell_identity_master_v1",
-          "company_policy_agent_governance_v1",
-          "cell_agent_governance_deterministic_v1",
-          "cell_fact_nimbus온콜에스컬레_1796292574066_v1"
+          "cell_fact_nimbus인증세션규칙_1797492205504_v1",
+          "company_policy_session_st_governance_v1"
         ],
         "item_scores": [
-          26.94,
-          20.98,
-          14.03,
-          5.69,
-          4.84,
-          3.99,
-          3
+          35.13,
+          26.89,
+          15.89
         ],
-        "top1_id": "cell_fact_nimbus인증세션규칙_1796292571556_v1",
-        "top1_title": "[Cell] [Nimbus] 인증·세션 규칙",
+        "top1_id": "cell_session_st_causal_index_v1",
+        "top1_title": "[Cell] 🧠 세션 St 인과 인덱스 셀 (v1.0)",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 6,
-            "ALLOW_PROVISIONAL": 1
+            "ALLOW_PROVISIONAL": 2,
+            "ALLOW": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 2,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 554,
-            "remaining_tokens": 7446,
-            "budget_exceeded": false
-          }
+          "warnings_count": 3
         }
       },
-      "rank": 1,
+      "rank": 2,
       "recall_at_10": true,
       "recall_at_5": true,
-      "top1_correct": true,
-      "fact_in_search_any": true,
+      "top1_correct": false,
+      "fact_in_search_any": false,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 134.5,
-        "tokens_body": 7116,
-        "tokens_wire": 8063,
-        "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus인증세션규칙_1796292571556_v1",
-        "get_top1_tokens": 2643
+        "ms": 157.5,
+        "tokens_body": 453,
+        "tokens_wire": 2954,
+        "fact_in_top1_content": false,
+        "get_top1_id": "cell_session_st_causal_index_v1",
+        "get_top1_tokens": 79
       },
       "diagnostic_get_target": {
-        "ran": false,
-        "id": null,
-        "tokens": null,
+        "ran": true,
+        "id": "cell_fact_nimbus인증세션규칙_1797492205504_v1",
+        "tokens": 663,
         "fact_in_content": true
       }
     },
@@ -1411,50 +1316,32 @@
       "acceptable": [
         "09"
       ],
-      "expected_id": "cell_fact_nimbus개인정보마스_1796292572061_v1",
+      "expected_id": "cell_fact_nimbus개인정보마스_1797492206003_v1",
       "search": {
         "http": 200,
-        "ms": 72.4,
+        "ms": 66.1,
         "error": null,
-        "wire_tokens": 5373,
-        "body_tokens": 4720,
-        "minimal_tokens": 1063,
-        "items_count": 7,
-        "total": 7,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 551,
+        "body_tokens": 189,
+        "minimal_tokens": 107,
+        "structured_tokens": 355,
+        "items_count": 1,
+        "total": 1,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus개인정보마스_1796292572061_v1",
-          "cell_fact_nimbus운영환경지도_1796292571092_v1",
-          "cell_fact_nimbus테스트데이터_1796292573055_v1",
-          "cell_fact_nimbus벡터저장소선_1796292576070_v1",
-          "cell_fact_nimbus환불처리규칙_1796292570050_v1",
-          "company_policy_braincell_identity_master_v1",
-          "cell_fact_nimbus202611_1796292576568_v1"
+          "cell_fact_nimbus개인정보마스_1797492206003_v1"
         ],
         "item_scores": [
-          181.84,
-          21.27,
-          17.73,
-          17.73,
-          4.55,
-          3.84,
-          3.84
+          140.95
         ],
-        "top1_id": "cell_fact_nimbus개인정보마스_1796292572061_v1",
+        "top1_id": "cell_fact_nimbus개인정보마스_1797492206003_v1",
         "top1_title": "[Cell] [Nimbus] 개인정보 마스킹·보관·삭제 정책",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 7
+            "ALLOW_PROVISIONAL": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 650,
-            "remaining_tokens": 7350,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
@@ -1464,12 +1351,12 @@
       "fact_in_search_any": false,
       "fact_in_target_guidance": false,
       "two_step": {
-        "ms": 124.5,
-        "tokens_body": 7467,
-        "tokens_wire": 8472,
+        "ms": 118.39999999999999,
+        "tokens_body": 924,
+        "tokens_wire": 2410,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus개인정보마스_1796292572061_v1",
-        "get_top1_tokens": 2747
+        "get_top1_id": "cell_fact_nimbus개인정보마스_1797492206003_v1",
+        "get_top1_tokens": 735
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1490,61 +1377,52 @@
       "acceptable": [
         "10"
       ],
-      "expected_id": "cell_fact_nimbusapi호출제_1796292572562_v1",
+      "expected_id": "cell_fact_nimbusapi호출제_1797492206509_v1",
       "search": {
         "http": 200,
-        "ms": 59.0,
+        "ms": 59.9,
         "error": null,
-        "wire_tokens": 3734,
-        "body_tokens": 3274,
-        "minimal_tokens": 666,
-        "items_count": 5,
-        "total": 5,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 1902,
+        "body_tokens": 473,
+        "minimal_tokens": 300,
+        "structured_tokens": 1472,
+        "items_count": 3,
+        "total": 3,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbusapi호출제_1796292572562_v1",
-          "cell_fact_nimbusapi버전관_1796292575069_v1",
+          "cell_fact_nimbusapi호출제_1797492206509_v1",
           "item_market_strategy_01",
-          "company_policy_braincell_identity_master_v1",
-          "cell_agent_governance_deterministic_v1"
+          "cell_fact_nimbusapi버전관_1797492209013_v1"
         ],
         "item_scores": [
-          87.08,
-          25.8,
-          24.53,
-          8.61,
-          5.59
+          68.98,
+          27.48,
+          20.71
         ],
-        "top1_id": "cell_fact_nimbusapi호출제_1796292572562_v1",
+        "top1_id": "cell_fact_nimbusapi호출제_1797492206509_v1",
         "top1_title": "[Cell] [Nimbus] API 호출 제한과 쿼터 rate limits",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 5
+            "ALLOW_PROVISIONAL": 2,
+            "ALLOW": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 479,
-            "remaining_tokens": 7521,
-            "budget_exceeded": false
-          }
+          "warnings_count": 4
         }
       },
       "rank": 1,
       "recall_at_10": true,
       "recall_at_5": true,
       "top1_correct": true,
-      "fact_in_search_any": true,
+      "fact_in_search_any": false,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 117.1,
-        "tokens_body": 5861,
-        "tokens_wire": 6652,
+        "ms": 110.8,
+        "tokens_body": 1083,
+        "tokens_wire": 3493,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbusapi호출제_1796292572562_v1",
-        "get_top1_tokens": 2587
+        "get_top1_id": "cell_fact_nimbusapi호출제_1797492206509_v1",
+        "get_top1_tokens": 610
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1565,40 +1443,32 @@
       "acceptable": [
         "12"
       ],
-      "expected_id": "cell_fact_nimbus롤백런북ro_1796292573559_v1",
+      "expected_id": "cell_fact_nimbus롤백런북ro_1797492207507_v1",
       "search": {
         "http": 200,
-        "ms": 62.0,
+        "ms": 62.6,
         "error": null,
-        "wire_tokens": 1659,
-        "body_tokens": 1435,
-        "minimal_tokens": 265,
-        "items_count": 2,
-        "total": 2,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 545,
+        "body_tokens": 186,
+        "minimal_tokens": 100,
+        "structured_tokens": 352,
+        "items_count": 1,
+        "total": 1,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus롤백런북ro_1796292573559_v1",
-          "cell_fact_nimbus배포규칙re_1796292570546_v1"
+          "cell_fact_nimbus롤백런북ro_1797492207507_v1"
         ],
         "item_scores": [
-          31.14,
-          4.55
+          24.49
         ],
-        "top1_id": "cell_fact_nimbus롤백런북ro_1796292573559_v1",
+        "top1_id": "cell_fact_nimbus롤백런북ro_1797492207507_v1",
         "top1_title": "[Cell] [Nimbus] 롤백 런북 rollback runbook",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 2
+            "ALLOW_PROVISIONAL": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 185,
-            "remaining_tokens": 7815,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
@@ -1608,12 +1478,12 @@
       "fact_in_search_any": false,
       "fact_in_target_guidance": false,
       "two_step": {
-        "ms": 114.9,
-        "tokens_body": 4033,
-        "tokens_wire": 4593,
+        "ms": 112.6,
+        "tokens_body": 849,
+        "tokens_wire": 2255,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus롤백런북ro_1796292573559_v1",
-        "get_top1_tokens": 2598
+        "get_top1_id": "cell_fact_nimbus롤백런북ro_1797492207507_v1",
+        "get_top1_tokens": 663
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1634,64 +1504,59 @@
       "acceptable": [
         "13"
       ],
-      "expected_id": "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
+      "expected_id": "cell_fact_nimbus온콜에스컬레_1797492208020_v1",
       "search": {
         "http": 200,
-        "ms": 64.0,
+        "ms": 66.6,
         "error": null,
-        "wire_tokens": 3130,
-        "body_tokens": 2742,
-        "minimal_tokens": 610,
+        "wire_tokens": 3350,
+        "body_tokens": 707,
+        "minimal_tokens": 498,
+        "structured_tokens": 2708,
         "items_count": 4,
         "total": 4,
-        "retrieval_mode": "telegraphic_index",
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
-          "cell_fact_nimbusinc202_1796292568547_v1",
-          "cell_fact_nimbusinc202_1796292569045_v1",
-          "cell_fact_nimbus배포규칙re_1796292570546_v1"
+          "cell_fact_kprompt마켓기준전_1797007173514_v1",
+          "cell_fact_nimbus온콜에스컬레_1797492208020_v1",
+          "cell_fact_nimbusinc202_1797492202023_v1",
+          "cell_fact_nimbusinc202_1797492201512_v1"
         ],
         "item_scores": [
-          24.94,
-          13.14,
-          13.14,
-          4.7
+          33.59,
+          22.19,
+          12.69,
+          10.6
         ],
-        "top1_id": "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
-        "top1_title": "[Cell] [Nimbus] 온콜 에스컬레이션과 장애 등급",
+        "top1_id": "cell_fact_kprompt마켓기준전_1797007173514_v1",
+        "top1_title": "[Cell] k-prompt 마켓 기준 — 전체 61건·무료 10건",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 4
+            "ALLOW": 1,
+            "ALLOW_PROVISIONAL": 3
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 379,
-            "remaining_tokens": 7621,
-            "budget_exceeded": false
-          }
+          "warnings_count": 6
         }
       },
-      "rank": 1,
+      "rank": 2,
       "recall_at_10": true,
       "recall_at_5": true,
-      "top1_correct": true,
-      "fact_in_search_any": true,
+      "top1_correct": false,
+      "fact_in_search_any": false,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 117.9,
-        "tokens_body": 5508,
-        "tokens_wire": 6231,
-        "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
-        "get_top1_tokens": 2766
+        "ms": 118.5,
+        "tokens_body": 891,
+        "tokens_wire": 4059,
+        "fact_in_top1_content": false,
+        "get_top1_id": "cell_fact_kprompt마켓기준전_1797007173514_v1",
+        "get_top1_tokens": 184
       },
       "diagnostic_get_target": {
-        "ran": false,
-        "id": null,
-        "tokens": null,
+        "ran": true,
+        "id": "cell_fact_nimbus온콜에스컬레_1797492208020_v1",
+        "tokens": 757,
         "fact_in_content": true
       }
     },
@@ -1707,53 +1572,47 @@
       "acceptable": [
         "14"
       ],
-      "expected_id": "cell_fact_nimbusgcp비용예_1796292574558_v1",
+      "expected_id": "cell_fact_nimbusgcp비용예_1797492208509_v1",
       "search": {
         "http": 200,
-        "ms": 60.1,
+        "ms": 59.5,
         "error": null,
-        "wire_tokens": 967,
-        "body_tokens": 826,
-        "minimal_tokens": 161,
+        "wire_tokens": 559,
+        "body_tokens": 184,
+        "minimal_tokens": 122,
+        "structured_tokens": 368,
         "items_count": 1,
         "total": 1,
-        "retrieval_mode": "telegraphic_index",
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbusgcp비용예_1796292574558_v1"
+          "cell_fact_nimbusgcp비용예_1797492208509_v1"
         ],
         "item_scores": [
-          31.14
+          24.49
         ],
-        "top1_id": "cell_fact_nimbusgcp비용예_1796292574558_v1",
+        "top1_id": "cell_fact_nimbusgcp비용예_1797492208509_v1",
         "top1_title": "[Cell] [Nimbus] GCP 비용 예산과 절감 규칙",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 1
+            "ALLOW_PROVISIONAL": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 92,
-            "remaining_tokens": 7908,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
       "recall_at_10": true,
       "recall_at_5": true,
       "top1_correct": true,
-      "fact_in_search_any": true,
+      "fact_in_search_any": false,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 110.7,
-        "tokens_body": 3484,
-        "tokens_wire": 3951,
+        "ms": 114.7,
+        "tokens_body": 876,
+        "tokens_wire": 2307,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbusgcp비용예_1796292574558_v1",
-        "get_top1_tokens": 2658
+        "get_top1_id": "cell_fact_nimbusgcp비용예_1797492208509_v1",
+        "get_top1_tokens": 692
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1774,38 +1633,32 @@
       "acceptable": [
         "16"
       ],
-      "expected_id": "cell_fact_nimbus한국어검색색_1796292575565_v1",
+      "expected_id": "cell_fact_nimbus한국어검색색_1797492209514_v1",
       "search": {
         "http": 200,
-        "ms": 60.9,
+        "ms": 158.7,
         "error": null,
-        "wire_tokens": 983,
-        "body_tokens": 837,
-        "minimal_tokens": 149,
+        "wire_tokens": 545,
+        "body_tokens": 191,
+        "minimal_tokens": 97,
+        "structured_tokens": 347,
         "items_count": 1,
         "total": 1,
-        "retrieval_mode": "telegraphic_index",
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus한국어검색색_1796292575565_v1"
+          "cell_fact_nimbus한국어검색색_1797492209514_v1"
         ],
         "item_scores": [
-          50.64
+          38.3
         ],
-        "top1_id": "cell_fact_nimbus한국어검색색_1796292575565_v1",
+        "top1_id": "cell_fact_nimbus한국어검색색_1797492209514_v1",
         "top1_title": "[Cell] [Nimbus] 한국어 검색 색인 튜닝 (nori)",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 1
+            "ALLOW_PROVISIONAL": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 92,
-            "remaining_tokens": 7908,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
@@ -1815,12 +1668,12 @@
       "fact_in_search_any": true,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 109.4,
-        "tokens_body": 3525,
-        "tokens_wire": 4014,
+        "ms": 214.79999999999998,
+        "tokens_body": 915,
+        "tokens_wire": 2374,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus한국어검색색_1796292575565_v1",
-        "get_top1_tokens": 2688
+        "get_top1_id": "cell_fact_nimbus한국어검색색_1797492209514_v1",
+        "get_top1_tokens": 724
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1841,42 +1694,43 @@
       "acceptable": [
         "11"
       ],
-      "expected_id": "cell_fact_nimbus테스트데이터_1796292573055_v1",
+      "expected_id": "cell_fact_nimbus테스트데이터_1797492207007_v1",
       "search": {
         "http": 200,
-        "ms": 61.6,
+        "ms": 67.8,
         "error": null,
-        "wire_tokens": 2367,
-        "body_tokens": 2063,
-        "minimal_tokens": 378,
-        "items_count": 3,
-        "total": 3,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 1997,
+        "body_tokens": 697,
+        "minimal_tokens": 379,
+        "structured_tokens": 1377,
+        "items_count": 6,
+        "total": 6,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus테스트데이터_1796292573055_v1",
-          "item_market_strategy_01",
-          "cell_agent_governance_deterministic_v1"
+          "cell_fact_nimbus테스트데이터_1797492207007_v1",
+          "cell_fact_구조테스트숫자붙음202_1797172114883_v1",
+          "cell_fact_구조테스트날짜20261_1797172113304_v1",
+          "cell_fact_구조테스트단위반대202_1797172110333_v1",
+          "cell_fact_구조테스트단위20261_1797172108701_v1",
+          "cell_fact_구조테스트부호20261_1797172111908_v1"
         ],
         "item_scores": [
-          90.42,
-          8.59,
-          6.03
+          57.27,
+          14.49,
+          14.49,
+          14.49,
+          14.49,
+          14.49
         ],
-        "top1_id": "cell_fact_nimbus테스트데이터_1796292573055_v1",
+        "top1_id": "cell_fact_nimbus테스트데이터_1797492207007_v1",
         "top1_title": "[Cell] [Nimbus] 테스트 데이터 원칙 (목업 금지)",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 3
+            "ALLOW_PROVISIONAL": 1,
+            "ALLOW": 5
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 290,
-            "remaining_tokens": 7710,
-            "budget_exceeded": false
-          }
+          "warnings_count": 2
         }
       },
       "rank": 1,
@@ -1886,12 +1740,12 @@
       "fact_in_search_any": true,
       "fact_in_target_guidance": true,
       "two_step": {
-        "ms": 118.2,
-        "tokens_body": 4696,
-        "tokens_wire": 5332,
+        "ms": 119.5,
+        "tokens_body": 1346,
+        "tokens_wire": 3652,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus테스트데이터_1796292573055_v1",
-        "get_top1_tokens": 2633
+        "get_top1_id": "cell_fact_nimbus테스트데이터_1797492207007_v1",
+        "get_top1_tokens": 649
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1913,42 +1767,35 @@
         "18",
         "04"
       ],
-      "expected_id": "cell_fact_nimbus202611_1796292576568_v1",
+      "expected_id": "cell_fact_nimbus202611_1797492210512_v1",
       "search": {
         "http": 200,
-        "ms": 66.6,
+        "ms": 65.2,
         "error": null,
-        "wire_tokens": 2403,
-        "body_tokens": 2099,
-        "minimal_tokens": 476,
-        "items_count": 3,
-        "total": 3,
-        "retrieval_mode": "telegraphic_index",
+        "wire_tokens": 707,
+        "body_tokens": 195,
+        "minimal_tokens": 226,
+        "structured_tokens": 519,
+        "items_count": 2,
+        "total": 2,
+        "retrieval_mode": null,
         "silent_mode": false,
         "item_ids": [
-          "cell_fact_nimbus202611_1796292576568_v1",
-          "item_market_strategy_01",
-          "cell_fact_nimbus결제게이트웨_1796292569545_v1"
+          "cell_fact_nimbus202611_1797492210512_v1",
+          "item_market_strategy_01"
         ],
         "item_scores": [
-          20.5,
-          8.59,
-          4.55
+          15.46,
+          9.57
         ],
-        "top1_id": "cell_fact_nimbus202611_1796292576568_v1",
+        "top1_id": "cell_fact_nimbus202611_1797492210512_v1",
         "top1_title": "[Cell] [Nimbus] 2026-11-28 제품 회의 결정과 미결",
         "output_gate": {
           "verdict_counts": {
-            "ALLOW": 3
+            "ALLOW_PROVISIONAL": 1,
+            "ALLOW": 1
           },
-          "redacted_count": 0,
-          "warnings_count": 0,
-          "context_budget": {
-            "limit_tokens": 8000,
-            "used_tokens": 282,
-            "remaining_tokens": 7718,
-            "budget_exceeded": false
-          }
+          "warnings_count": 1
         }
       },
       "rank": 1,
@@ -1958,12 +1805,12 @@
       "fact_in_search_any": false,
       "fact_in_target_guidance": false,
       "two_step": {
-        "ms": 127.6,
-        "tokens_body": 5026,
-        "tokens_wire": 5666,
+        "ms": 121.7,
+        "tokens_body": 1069,
+        "tokens_wire": 2838,
         "fact_in_top1_content": true,
-        "get_top1_id": "cell_fact_nimbus202611_1796292576568_v1",
-        "get_top1_tokens": 2927
+        "get_top1_id": "cell_fact_nimbus202611_1797492210512_v1",
+        "get_top1_tokens": 874
       },
       "diagnostic_get_target": {
         "ran": false,
@@ -1978,24 +1825,15 @@
       "id": "X1",
       "query": "iOS 앱 푸시 알림 설정",
       "note": "코퍼스에 없는 주제 — 침묵(0건)이 기대값",
-      "total": 2,
-      "items_count": 2,
-      "silent_mode": false,
-      "body_tokens": 1462,
-      "ms": 63.4,
+      "total": 0,
+      "items_count": 0,
+      "silent_mode": true,
+      "body_tokens": 34,
+      "ms": 62.7,
       "http": 200,
-      "item_ids": [
-        "cell_fact_nimbus인증세션규칙_1796292571556_v1",
-        "cell_fact_nimbusgcp비용예_1796292574558_v1"
-      ],
-      "item_titles": [
-        "[Cell] [Nimbus] 인증·세션 규칙",
-        "[Cell] [Nimbus] GCP 비용 예산과 절감 규칙"
-      ],
-      "item_scores": [
-        2,
-        2
-      ]
+      "item_ids": [],
+      "item_titles": [],
+      "item_scores": []
     },
     {
       "id": "X2",
@@ -2004,17 +1842,17 @@
       "total": 1,
       "items_count": 1,
       "silent_mode": false,
-      "body_tokens": 838,
-      "ms": 61.3,
+      "body_tokens": 198,
+      "ms": 60.9,
       "http": 200,
       "item_ids": [
-        "cell_fact_nimbus결제게이트웨_1796292569545_v1"
+        "cell_fact_nimbus결제게이트웨_1797492203549_v1"
       ],
       "item_titles": [
         "[Cell] [Nimbus] 결제 게이트웨이 계약·심사 제약 (PortOne V2)"
       ],
       "item_scores": [
-        30.14
+        22.84
       ]
     }
   ],
@@ -2022,160 +1860,160 @@
     {
       "limit": 3,
       "items_count": 3,
-      "body_tokens": 2117,
-      "wire_tokens": 2423,
-      "minimal_tokens": 450,
-      "ms": 78.5
+      "body_tokens": 494,
+      "wire_tokens": 1619,
+      "minimal_tokens": 239,
+      "ms": 70.3
     },
     {
       "limit": 5,
       "items_count": 5,
-      "body_tokens": 3278,
-      "wire_tokens": 3736,
-      "minimal_tokens": 681,
-      "ms": 71.3
+      "body_tokens": 808,
+      "wire_tokens": 4429,
+      "minimal_tokens": 508,
+      "ms": 71.9
     },
     {
       "limit": 10,
-      "items_count": 8,
-      "body_tokens": 5110,
-      "wire_tokens": 5806,
-      "minimal_tokens": 1079,
+      "items_count": 6,
+      "body_tokens": 970,
+      "wire_tokens": 6531,
+      "minimal_tokens": 630,
       "ms": 81.3
     },
     {
       "limit": 20,
-      "items_count": 8,
-      "body_tokens": 5110,
-      "wire_tokens": 5806,
-      "minimal_tokens": 1079,
-      "ms": 71.3
+      "items_count": 6,
+      "body_tokens": 970,
+      "wire_tokens": 6531,
+      "minimal_tokens": 630,
+      "ms": 78.3
     }
   ],
   "latency_series": {
     "n": 20,
-    "min": 75.6,
-    "p50": 81.9,
-    "p95": 98.9,
-    "max": 108.5,
-    "mean": 84.2
+    "min": 74.3,
+    "p50": 84.7,
+    "p95": 109.1,
+    "max": 183.2,
+    "mean": 91.6
   },
   "latency_queries": {
     "n": 15,
-    "min": 58.9,
-    "p50": 66.1,
-    "p95": 155.0,
-    "max": 155.0,
-    "mean": 74.5
+    "min": 59.5,
+    "p50": 67.8,
+    "p95": 158.7,
+    "max": 158.7,
+    "mean": 77.1
   },
   "cleanup": {
-    "inventory_before": 32,
-    "inventory_after": 32,
+    "inventory_before": 50,
+    "inventory_after": 50,
     "removals": [
       {
-        "id": "cell_fact_nimbusadr001_1796292568082_v1",
+        "id": "cell_fact_nimbusadr001_1797492201053_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbusinc202_1796292568547_v1",
+        "id": "cell_fact_nimbusinc202_1797492201512_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbusinc202_1796292569045_v1",
+        "id": "cell_fact_nimbusinc202_1797492202023_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus결제게이트웨_1796292569545_v1",
+        "id": "cell_fact_nimbus결제게이트웨_1797492203549_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus환불처리규칙_1796292570050_v1",
+        "id": "cell_fact_nimbus환불처리규칙_1797492204011_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus배포규칙re_1796292570546_v1",
+        "id": "cell_fact_nimbus배포규칙re_1797492204507_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus운영환경지도_1796292571092_v1",
+        "id": "cell_fact_nimbus운영환경지도_1797492205003_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus인증세션규칙_1796292571556_v1",
+        "id": "cell_fact_nimbus인증세션규칙_1797492205504_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus개인정보마스_1796292572061_v1",
+        "id": "cell_fact_nimbus개인정보마스_1797492206003_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbusapi호출제_1796292572562_v1",
+        "id": "cell_fact_nimbusapi호출제_1797492206509_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus테스트데이터_1796292573055_v1",
+        "id": "cell_fact_nimbus테스트데이터_1797492207007_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus롤백런북ro_1796292573559_v1",
+        "id": "cell_fact_nimbus롤백런북ro_1797492207507_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus온콜에스컬레_1796292574066_v1",
+        "id": "cell_fact_nimbus온콜에스컬레_1797492208020_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbusgcp비용예_1796292574558_v1",
+        "id": "cell_fact_nimbusgcp비용예_1797492208509_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbusapi버전관_1796292575069_v1",
+        "id": "cell_fact_nimbusapi버전관_1797492209013_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus한국어검색색_1796292575565_v1",
+        "id": "cell_fact_nimbus한국어검색색_1797492209514_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus벡터저장소선_1796292576070_v1",
+        "id": "cell_fact_nimbus벡터저장소선_1797492210017_v1",
         "success": true,
         "action": "removed",
         "http": 200
       },
       {
-        "id": "cell_fact_nimbus202611_1796292576568_v1",
+        "id": "cell_fact_nimbus202611_1797492210512_v1",
         "success": true,
         "action": "removed",
         "http": 200
@@ -2190,73 +2028,73 @@
     "baseline_total": 153465,
     "modes": {
       "search_body": {
-        "per_turn": 2978.133333333333,
-        "total": 44672,
-        "saving_vs_baseline": 0.7089108265728342,
-        "saving_with_schema_per_turn": 0.5141107092822468,
-        "saving_setup_amortized": 0.4243703776105301
+        "per_turn": 340.26666666666665,
+        "total": 5104,
+        "saving_vs_baseline": 0.9667416023197472,
+        "saving_with_schema_per_turn": 0.8022415534486691,
+        "saving_setup_amortized": 0.9475059459811683
       },
       "search_minimal": {
-        "per_turn": 635.2666666666667,
-        "total": 9529,
-        "saving_vs_baseline": 0.9379076662431173
+        "per_turn": 201.33333333333334,
+        "total": 3020,
+        "saving_vs_baseline": 0.9803212458866842
       },
       "search_wire": {
-        "per_turn": 3399.6666666666665,
-        "total": 50995,
-        "saving_vs_baseline": 0.6677092496660476
+        "per_turn": 1199.0,
+        "total": 17985,
+        "saving_vs_baseline": 0.8828071547258333
       },
       "two_step_body": {
-        "per_turn": 5678.533333333334,
-        "total": 85178,
-        "saving_vs_baseline": 0.4449679079920503,
-        "saving_setup_amortized": 0.1604274590297462
+        "per_turn": 989.2666666666667,
+        "total": 14839,
+        "saving_vs_baseline": 0.9033069429511615,
+        "saving_setup_amortized": 0.8840712866125827
       },
       "two_step_wire": {
-        "per_turn": 6432.733333333334,
-        "total": 96491,
-        "saving_vs_baseline": 0.37125077379206983
+        "per_turn": 2963.0,
+        "total": 44445,
+        "saving_vs_baseline": 0.7103899912032059
       }
     },
     "break_even": {
-      "setup_tokens": 43667,
-      "ingest_tokens": 41674,
+      "setup_tokens": 2952,
+      "ingest_tokens": 1269,
       "ingest_content_only_tokens": 9996,
-      "schema_tokens": 1993,
-      "saving_per_turn_search_only": 7252.866666666667,
-      "saving_per_turn_two_step": 4552.466666666666,
-      "turns_search_only": 6.020653902365042,
-      "turns_two_step": 9.591942829528316
+      "schema_tokens": 1683,
+      "saving_per_turn_search_only": 9890.733333333334,
+      "saving_per_turn_two_step": 9241.733333333334,
+      "turns_search_only": 0.2984611858911709,
+      "turns_two_step": 0.31942059931037464
     },
     "quality": {
       "recall_at_10": 1.0,
       "recall_at_5": 1.0,
-      "top1_correct": 1.0,
-      "fact_in_search_guidance": 0.6666666666666666,
-      "fact_in_top1_hydrated": 1.0,
+      "top1_correct": 0.8666666666666667,
+      "fact_in_search_guidance": 0.6,
+      "fact_in_top1_hydrated": 0.8666666666666667,
       "fact_reachable": 1.0
     },
     "by_style": {
       "keyword": {
         "n": 9,
         "recall_at_10": 1.0,
-        "top1_correct": 1.0,
-        "avg_search_tokens": 2923.222222222222,
-        "avg_two_step_tokens": 5598.111111111111
+        "top1_correct": 0.7777777777777778,
+        "avg_search_tokens": 327.55555555555554,
+        "avg_two_step_tokens": 901.0
       },
       "natural": {
         "n": 6,
         "recall_at_10": 1.0,
         "top1_correct": 1.0,
-        "avg_search_tokens": 3060.5,
-        "avg_two_step_tokens": 5799.166666666667
+        "avg_search_tokens": 359.3333333333333,
+        "avg_two_step_tokens": 1121.6666666666667
       }
     },
     "ingest": {
       "cells": 18,
-      "body_tokens_total": 41674,
+      "body_tokens_total": 1269,
       "content_only_tokens_total": 9996,
-      "avg_body_tokens": 2315.222222222222,
+      "avg_body_tokens": 70.5,
       "redactions": 4
     }
   },

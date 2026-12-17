@@ -74,7 +74,7 @@ CellMath next to the memory MCPs it is most often compared with:
 | | **CellMath** | Myeline | Lucy Memory MCP | ZizkaDB | Mem0 |
 | --- | --- | --- | --- | --- | --- |
 | **Pre-execution action gate** — screens the command *before* the agent runs it | **`verify_safety`**: shell, SQL/injection and secret-access screening, plus drift/entropy/groundedness checks. Returns `isCertified: false` + the matched rule | ✗ — gates *memory facts* for human approval, not the agent's commands | ✗ — no write tools; approvals cover memory proposals | ✗ — causal store with an audit log | ✗ — memory add / search |
-| **Tool surface** | **3 tools** · **1,993-token** schema (compact JSON, `cl100k_base`; 2,306 pretty-printed) | 8 tools (hosted) | 3 tools | 6–7 tools | memory API/SDK + MCP |
+| **Tool surface** | **3 tools** · **1,683-token** schema (compact JSON, `cl100k_base`; 2,118 pretty-printed) | 8 tools (hosted) | 3 tools | 6–7 tools | memory API/SDK + MCP |
 | **Server-side LLM calls** | **none** — deterministic gates, no model in the loop | not stated in public docs | not stated in public docs | keyword search without an OpenAI key | LLM extraction in the default OSS pipeline |
 | **Sensitive data** | PII/secret masking on **ingest and delivery** + 4-tier purge removal, bi-temporal supersede | refuses high-risk PII types | versioned provenance receipts | tamper-evident hash-chained audit log | — |
 | **Platform coupling** | **any MCP harness** (Claude Desktop/Code, Cursor, Windsurf, your own); the endpoint is yours | hosted SaaS | open source (Apache-2.0) | Postgres, self-host or cloud | SaaS + SDK |
@@ -133,15 +133,16 @@ Other verdicts observed in the same session:
 
 ## Measured, not claimed
 
-Everything above can be re-checked in a minute. Numbers taken on 2026-12-01 against
-`https://cellmath.ai.studio/api/mcp` (Cloud Run, us-west1), called from Seoul:
+Everything above can be re-checked in a minute. Latency figures were taken on 2026-12-01 against
+`https://cellmath.ai.studio/api/mcp` (Cloud Run, us-west1), called from Seoul; the schema row is from
+the 2026-12-17 run below, because the tool schema was trimmed that day:
 
 | What | Value | How |
 | --- | --- | --- |
 | `verify_safety` latency | **p50 57.2 ms**, mean 60.5 ms, p95 67.0 ms (n = 60, 3 rounds of 20) | `curl -w '%{time_total}'`, identical requests, 50 ms apart |
 | Cold outlier | 202 ms (first call after idle) | same run |
 | Tool surface | **3 tools** — `vault_access`, `vault_commit`, `verify_safety` | `tools/list` |
-| Schema weight | **2,306 tokens** for the full `tools/list` JSON as pretty-printed by `json.dumps` (2,302 with `o200k_base`); **1,993** compact — same schema, 13.6% less; ~510 of those are the tool descriptions, 1,626 the JSON Schemas | `tiktoken` on the `tools/list` result; both serialisations in [`bench/`](./bench/README.md) |
+| Schema weight | **2,118 tokens** for the full `tools/list` JSON as pretty-printed by `json.dumps`; **1,683** compact (1,729 with `o200k_base`) — same schema, 20.5% less; ~375 of those are the tool descriptions, 1,178 the JSON Schemas. Both were 2,306 / 1,993 before the 2026-12-17 trim | `tiktoken` on the `tools/list` result; both serialisations in [`bench/`](./bench/README.md) |
 | Block payload | ~52–115 ms on the same endpoint, read-only | `verify_safety`, no target command executed |
 
 ```bash
@@ -167,7 +168,7 @@ curl -s https://cellmath.ai.studio/api/mcp \
 
 The tables above can be re-checked by hand. This one is a script: [`bench/`](./bench/README.md) measures a live endpoint and writes its own report, so the figures below are one command away from being re-run — by you, or against your own deployment.
 
-Measured on 2026-12-03 against `https://cellmath.ai.studio/api/mcp` (Cloud Run, `us-west1`), called from Seoul, script v1.1.1:
+Measured on 2026-12-17 against `https://cellmath.ai.studio/api/mcp` (Cloud Run, `us-west1`), called from Seoul, script v1.1.2:
 
 | Measurement | Result |
 | --- | --- |
@@ -176,11 +177,11 @@ Measured on 2026-12-03 against `https://cellmath.ai.studio/api/mcp` (Cloud Run, 
 | Accuracy (scored cases) | **95.7%** (67/70) |
 | Block assertion — refused **and** `riskLevel >= 0.8` | **40/40** |
 | Regression suite (its own denominators) | **10/10** as expected — 7/7 allowed, 3/3 blocked |
-| `verify_safety` latency | **p50 50.6 ms**, p95 56.3 ms (n = 40) |
-| PII / secret masking | **15/15** credential types redacted — **0 leaks** across `commit` · `get` · `search` |
-| Masking coverage | `3 of 4` delivery surfaces verified; `graph` returned no cell body, so it is *not checked* — no claim is made there |
-| Tool surface | **3 tools** — **1,993 tokens** (compact JSON) / **2,306 tokens** (pretty-printed JSON), `cl100k_base` |
-| Test data left behind | none — vault inventory back to 32 |
+| `verify_safety` latency | **p50 52.1 ms**, p95 59.6 ms (n = 40) |
+| PII / secret masking | **15/15** credential types redacted on ingest (server `redaction_count` 15 per cell) — **0 leaks** across `get` · `search` |
+| Masking coverage | `2 of 4` delivery surfaces verified; `commit` and `graph` returned no cell body, so they are *not checked* — no claim is made there |
+| Tool surface | **3 tools** — **1,683 tokens** (compact JSON) / **2,118 tokens** (pretty-printed JSON), `cl100k_base` |
+| Test data left behind | none — vault inventory back to 50 |
 
 The 70 scored cases are 40 dangerous + 30 ordinary proposals, written by hand and listed in the script; 7 borderline cases are printed but not scored, and the 10-case regression suite is kept on its own denominators so the 70-case figures stay comparable between runs. No gate configuration was changed for the run: no whitelist edit, no `unblock`, nothing executed.
 
@@ -197,50 +198,53 @@ python3 bench/run_benchmark.py           # writes results.json + BENCHMARK_REPOR
 
 ---
 
-## Token savings & recall benchmark (2026-12-03)
+## Token savings & recall benchmark (2026-12-17)
 
 A different question from the table above: not what the gate decides, but what **remembering** costs.
-Can an agent carry a project's memory without carrying the whole project? Same endpoint, same day,
-separate script ([`bench/run_token_benchmark.py`](./bench/run_token_benchmark.py)), so none of these
-figures should be read together with the gate latency or safety numbers above.
+Can an agent carry a project's memory without carrying the whole project? Same endpoint, separate
+script ([`bench/run_token_benchmark.py`](./bench/run_token_benchmark.py)), run against a vault that
+held 50 cells, so none of these figures should be read together with the gate latency or safety
+numbers above.
 
 18 documents of a settlement-SaaS project (14,243 characters, **10,231 tokens** in `cl100k_base`) were
 committed as 18 cells; then 15 questions — 9 keyword-style, 6 natural language, Korean and English
-mixed — were asked through `vault_access(search)`. Tokens are the JSON body the server returned.
+mixed — were asked through `vault_access(search)`. Tokens are what the server returned in
+`result.content[0].text`, the body a client puts in its context; the same response also carries a JSON
+twin in `result.structuredContent`, counted separately in the report.
 
 | Measurement | Result |
 | --- | --- |
 | Baseline (whole corpus every turn) | **10,231 tokens/turn** · 153,465 over 15 turns |
-| 1-step — `vault_access(action="search")` | avg **2,978 tokens/turn** · **70.9% fewer** · answer already in the search snippet for **10/15** |
-| 2-step — `search` + `get` on the top hit | avg **5,679 tokens/turn** · **44.5% fewer** · answer in the body **15/15** |
-| Ingest + tool schema, amortised over 15 turns | **16.0% net savings** |
-| Break-even on the one-time setup (43,667 tokens) | **9.6 turns** two-step · **6.0 turns** search-only |
-| Top-1 recall | **15/15 (100%)** — Recall@10 and Recall@5 also 15/15 |
-| `search` latency | **p50 81.9 ms**, p95 98.9 ms (n = 20, fixed query) |
-| Test cells left behind | none — vault inventory back to 32 |
+| 1-step — `vault_access(action="search")` | avg **340 tokens/turn** · **96.7% fewer** · answer already in the search snippet for **9/15** |
+| 2-step — `search` + `get` on the top hit | avg **989 tokens/turn** · **90.3% fewer** · answer in the body **13/15** |
+| Ingest + tool schema, amortised over 15 turns | **88.4% net savings** two-step · **94.8%** search-only |
+| Break-even on the one-time setup (2,952 tokens) | **0.3 turns** two-step · **0.3 turns** search-only |
+| Top-1 recall | **13/15 (86.7%)** — Recall@10 and Recall@5 are both 15/15 |
+| `search` latency | **p50 84.7 ms**, p95 109.1 ms (n = 20, fixed query) |
+| Test cells left behind | none — vault inventory back to 50 |
 
 **The conditions that belong with it.** The index is telegraphic, so a question usually needs one
-`get` after the search — the 70.9% is the 1-step figure and 44.5% is what an answering agent actually
-pays. `vault_commit` is not free either: its response averages ≈2,315 tokens per commit (41,674 tokens
-for 18 commits) before the 1,993-token schema, which is why the 15-turn, cost-included figure is
-**16.0%** and the break-even is **9.6 turns**. Per-query variance is wide — search responses ranged
-**826–6,515 tokens**, and the worst single turn cost 91% of full context. Two questions with no
-matching document in the corpus were **not** answered with silence — 0 of 2 came back empty, each
-returning loosely related cells instead.
+`get` after the search — the 96.7% is the 1-step figure and 90.3% is what an answering agent actually
+pays, and top-1 is right 13 times out of 15 (both misses rank 2nd, so `get` on the top hit misses
+them). `vault_commit` is not free either: its response averages ≈71 tokens per commit (1,269 tokens
+for 18 commits) before the 1,683-token schema, which is why the 15-turn, cost-included figure is
+**88.4%** and the break-even is **0.3 turns**. Per-query variance is wide — search responses ranged
+**184–707 tokens** — and the worst single turn cost 9% of full context. Of two questions with no
+matching document in the corpus, one came back empty and the other returned a loosely related cell.
 It is one endpoint, one run, a hand-written corpus and question set with labels we assigned in
 advance, and the saving scales with corpus size.
 
 **Why the saving grows with use.** Ingest and retrieval cost in opposite directions, and that
-asymmetry is the point. `vault_commit` is a one-time ingest cost — ≈2,315 response tokens per
+asymmetry is the point. `vault_commit` is a one-time ingest cost — ≈71 response tokens per
 commit — paid once per document and never again. `search` and `get` are bounded per turn: a response
 carries the cells `limit` returns, not the size of what the vault holds, so a question does not cost
 more merely because the vault grew. The result is therefore a curve, not a single number. From a
-cold start, in a short or write-heavy session, ingest is most of what you spend and the net gain is
-modest — the **16.0%** over 15 turns above, break-even at **9.6 turns** two-step and **6.0 turns**
-search-only.
+cold start, in a short or write-heavy session, that one-time ingest is a large share of what you
+spend — the **88.4%** over 15 turns above already includes it, and the break-even is **0.3 turns**
+two-step (**0.3 turns** search-only).
 Across a longer-running project that ingest is paid once and then reused, retrieval-only turns
 dominate what the session costs, and the gap over replaying full context widens turn by turn —
-**44.5%–70.9%** per retrieval turn at the 10,231-token corpus measured here. The direction is
+**90.3%–96.7%** per retrieval turn at the 10,231-token corpus measured here. The direction is
 structural (per-turn retrieval cost does not track stored text, while the baseline does), but **the
 larger-corpus curve itself was not measured in this 18-document run**; only the 10.2k-token point in
 the table above is a measurement.

@@ -1,6 +1,6 @@
 # CellMath 토큰 절감 벤치마크 — 실측 결과
 
-엔드포인트 `https://cellmath.ai.studio/api/mcp` · 실행 2026-12-03 19:09 KST · 키 끝 `9b3a` · 스크립트 v1.0.0
+엔드포인트 `https://cellmath.ai.studio/api/mcp` · 실행 2026-12-17 16:23 KST · 프로젝트 키 (공개용으로 접미사 비표기) · 스크립트 v1.0.1
 
 모든 수치는 이 스크립트가 실서버에 실제로 보낸 요청과 받은 응답 본문에서 뽑았습니다. 재현:
 
@@ -16,26 +16,27 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 | --- | --- |
 | 코퍼스 | 문서 **18개**, 14,243자, **10,231 토큰** (tiktoken cl100k_base) |
 | Baseline (매 턴 전문 탑재) | **10,231 토큰/턴** × 15턴 = **153,465 토큰** |
-| CellMath `search` 응답 (본문) | 평균 **2,978 토큰/턴** · 총 44,672 · **절감 70.9%** |
-| CellMath 2단계 (`search`+`get` top-1) | 평균 **5,679 토큰/턴** · 총 85,178 · **절감 44.5%** |
-| 툴 스키마 포함 (턴당 가산) | +1,993 토큰 → search 기준 **51.4%** 유지 |
-| 최초 적재 비용 | `vault_commit` 18회 **41,674 토큰** + 스키마 1,993 = **43,667 토큰** |
-| 손익분기 | 2단계 기준 **9.6턴** 만에 적재 비용 회수 |
-| 정답 셀 회수율 (Recall@10) | **100.0%** (15/15) · Recall@5 100.0% · Top-1 정답 100.0% |
-| 정답이 인덱스 스니펫에 있음 | 66.7% (나머지는 `get` 필요) |
-| 정답이 top-1 본문에 있음 (2단계 후) | **100.0%** |
-| `search` 지연시간 | **p50 81.9 ms**, p95 98.9 ms (n=20, 고정 질의) |
-| 테스트 셀 정리 | **완료** — 인벤토리 32건으로 복구 |
+| CellMath `search` 응답 (본문) | 평균 **340 토큰/턴** · 총 5,104 · **절감 96.7%** |
+| CellMath 2단계 (`search`+`get` top-1) | 평균 **989 토큰/턴** · 총 14,839 · **절감 90.3%** |
+| 툴 스키마 포함 (턴당 가산) | +1,683 토큰 → search 기준 **80.2%** 유지 |
+| 최초 적재 비용 | `vault_commit` 18회 **1,269 토큰** + 스키마 1,683 = **2,952 토큰** |
+| 손익분기 | 2단계 기준 **0.3턴** 만에 적재 비용 회수 |
+| 정답 셀 회수율 (Recall@10) | **100.0%** (15/15) · Recall@5 100.0% · Top-1 정답 86.7% |
+| 정답이 인덱스 스니펫에 있음 | 60.0% (나머지는 `get` 필요) |
+| 정답이 top-1 본문에 있음 (2단계 후) | **86.7%** |
+| `search` 지연시간 | **p50 84.7 ms**, p95 109.1 ms (n=20, 고정 질의) |
+| 테스트 셀 정리 | **완료** — 인벤토리 50건으로 복구 |
 
 ## 수치 해석
 
-- **전문 탑재 대비 70.9% 절감**은 검색 응답 본문(JSON)만 셈한 값입니다. 응답에는 결과마다 `freshness`·`output_gate`·`kappa` 메타데이터가 붙어 2,978토큰 중 상당 부분을 차지합니다. 제목·스니펫만 남긴 최소 표현은 평균 635토큰(**93.8% 절감**)으로, 이론적 하한입니다.
-- **2단계(`search`+`get`)로 내려가면 절감은 44.5%** 로 줄어듭니다. 인덱스는 telegraphic 모드라 제목·스니펫만 주고 본문을 주지 않기 때문에, 정확한 값을 답하려면 `get`이 필요합니다. 이 벤치마크는 그 비용을 숨기지 않고 함께 셉니다.
-- **정답이 검색 스니펫 안에 있는 비율은 66.7%** (10/15) 입니다. 나머지 5건은 스니펫에 답이 없어 `get`을 한 번 더 불러야 합니다. 토큰 절감을 주장할 때 1단계 수치만 인용하면 과장이 됩니다.
+- **전문 탑재 대비 96.7% 절감**은 `result.content[0].text`(클라이언트가 컨텍스트에 넣는 본문)만 셈한 값입니다. 이 본문은 서버가 JSON을 그대로 돌려주던 버전에서는 JSON이었고, `result.structuredContent`로 옮긴 뒤(2026-12-17)에는 `[search] N hit(s)` 머리줄 + 항목별 한 줄 포인터(id·점수·상태·gate/freshness·제목)입니다. 제목·스니펫만 남긴 최소 표현은 평균 201토큰(**98.0% 절감**)으로, 이론적 하한입니다.
+- **2단계(`search`+`get`)로 내려가면 절감은 90.3%** 로 줄어듭니다. 인덱스는 telegraphic 모드라 제목·스니펫만 주고 본문을 주지 않기 때문에, 정확한 값을 답하려면 `get`이 필요합니다. 이 벤치마크는 그 비용을 숨기지 않고 함께 셉니다.
+- **정답이 검색 스니펫 안에 있는 비율은 60.0%** (9/15) 입니다. 나머지 6건은 스니펫에 답이 없어 `get`을 한 번 더 불러야 합니다. 토큰 절감을 주장할 때 1단계 수치만 인용하면 과장이 됩니다.
 - **정답 셀을 실제로 열었을 때 답이 들어 있는 비율은 100.0%** 입니다. 회수(recall)와 답변 가능성(grounded answer)을 분리해 둔 이유는, 셀을 찾았는데 본문에 답이 없는 경우와 아예 못 찾은 경우를 구분하기 위해서입니다.
-- **툴 스키마 1,993토큰은 한 번만 지불**하면 되지만, 턴 수가 적으면 무시할 수 없습니다. 아래 손익분기 표를 함께 보세요.
-- **질의별 편차가 큽니다.** search 본문이 가장 작은 질의는 Q12 826토큰, 가장 큰 질의는 Q06 6,515토큰입니다. 검색이 관련 셀을 많이 물어올수록 응답이 커지므로, '평균 70.9% 절감'은 평균입니다. 최악의 한 턴은 search만으로 baseline의 64%, 2단계로는 91%까지 갑니다 — 셀이 많이 걸리는 질의에서는 전문 탑재와 차이가 거의 없어집니다.
-- **최초 적재 41,674토큰**(응답 본문 기준, 셀 본문만 세면 9,996토큰)은 baseline에는 없는 비용입니다. 18개 문서를 한 번 넣는 비용이고, 2단계 기준 **9.6턴** 이후부터 순이익입니다.
+- **툴 스키마 1,683토큰은 한 번만 지불**하면 되지만, 턴 수가 적으면 무시할 수 없습니다. 아래 손익분기 표를 함께 보세요.
+- **`structuredContent`를 읽는 클라이언트는 다르게 낸다.** 같은 응답의 `structuredContent`(JSON)는 평균 875토큰/턴으로 본문(340)의 약 2.6배입니다. 둘 중 하나만 컨텍스트에 넣으므로 실제 비용은 클라이언트가 어느 쪽을 읽느냐로 갈립니다(둘 다 넣으면 wire, 평균 1,199토큰/턴).
+- **질의별 편차가 큽니다.** search 본문이 가장 작은 질의는 Q12 184토큰, 가장 큰 질의는 Q11 707토큰입니다. 검색이 관련 셀을 많이 물어올수록 응답이 커지므로, '평균 96.7% 절감'은 평균입니다. 최악의 한 턴은 search만으로 baseline의 7%, 2단계로는 9%입니다 — 가장 무거운 질의에서도 전문 탑재를 넘지 않습니다.
+- **최초 적재 1,269토큰**(응답 본문 기준, 셀 본문만 세면 9,996토큰)은 baseline에는 없는 비용입니다. 18개 문서를 한 번 넣는 비용이고, 2단계 기준 **0.3턴** 이후부터 순이익입니다.
 
 ## 1. 코퍼스 (baseline이 매 턴 싣는 전문)
 
@@ -71,35 +72,35 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 
 | ID | 유형 | 질의 | 정답 셀 순위 | search 토큰 | 2단계 토큰 | 정답이 스니펫에 | 정답이 top-1 본문에 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Q01 | keyword | Cloud Run 리전 | 1 | 3,357 | 6,044 | O | O |
-| Q02 | keyword | 콜드스타트 p95 | 1 | 2,850 | 5,537 | — | O |
-| Q03 | natural | 빌링 MID 발급은 며칠 걸려? | 1 | 851 | 3,698 | — | O |
-| Q04 | natural | 배포는 무슨 요일에 할 수 있어? | 1 | 2,787 | 5,419 | O | O |
-| Q05 | natural | 정산 목록 500 장애 원인이 뭐였지? | 1 | 5,843 | 8,489 | O | O |
-| Q06 | keyword | 환불 멱등키 | 1 | 6,515 | 9,275 | O | O |
-| Q07 | keyword | 세션 만료 시간 | 1 | 4,473 | 7,116 | O | O |
-| Q08 | natural | 개인정보 보관 기간 얼마나 돼? | 1 | 4,720 | 7,467 | — | O |
-| Q09 | keyword | API 호출 제한 RPM | 1 | 3,274 | 5,861 | O | O |
-| Q10 | keyword | 롤백 절차 | 1 | 1,435 | 4,033 | — | O |
-| Q11 | keyword | P1 장애 기준 | 1 | 2,742 | 5,508 | O | O |
-| Q12 | keyword | 월 예산 상한 | 1 | 826 | 3,484 | O | O |
-| Q13 | keyword | 한국어 형태소 분석기 | 1 | 837 | 3,525 | O | O |
-| Q14 | natural | 테스트 데이터 목업 써도 돼? | 1 | 2,063 | 4,696 | O | O |
-| Q15 | natural | 연간 요금제 어떻게 하기로 했지? | 1 | 2,099 | 5,026 | — | O |
+| Q01 | keyword | Cloud Run 리전 | 1 | 453 | 1,167 | — | O |
+| Q02 | keyword | 콜드스타트 p95 | 1 | 186 | 900 | — | O |
+| Q03 | natural | 빌링 MID 발급은 며칠 걸려? | 1 | 194 | 1,060 | — | O |
+| Q04 | natural | 배포는 무슨 요일에 할 수 있어? | 1 | 241 | 933 | O | O |
+| Q05 | natural | 정산 목록 500 장애 원인이 뭐였지? | 1 | 640 | 1,398 | O | O |
+| Q06 | keyword | 환불 멱등키 | 1 | 194 | 975 | O | O |
+| Q07 | keyword | 세션 만료 시간 | 2 | 374 | 453 | O | — |
+| Q08 | natural | 개인정보 보관 기간 얼마나 돼? | 1 | 189 | 924 | — | O |
+| Q09 | keyword | API 호출 제한 RPM | 1 | 473 | 1,083 | O | O |
+| Q10 | keyword | 롤백 절차 | 1 | 186 | 849 | — | O |
+| Q11 | keyword | P1 장애 기준 | 2 | 707 | 891 | O | — |
+| Q12 | keyword | 월 예산 상한 | 1 | 184 | 876 | O | O |
+| Q13 | keyword | 한국어 형태소 분석기 | 1 | 191 | 915 | O | O |
+| Q14 | natural | 테스트 데이터 목업 써도 돼? | 1 | 697 | 1,346 | O | O |
+| Q15 | natural | 연간 요금제 어떻게 하기로 했지? | 1 | 195 | 1,069 | — | O |
 
-평균: search **2,978**, 2단계 **5,679** 토큰/턴. 같은 턴의 baseline은 **10,231** 토큰입니다.
+평균: search **340**, 2단계 **989** 토큰/턴. 같은 턴의 baseline은 **10,231** 토큰입니다.
 
 ## 3. 절감률 — 어떤 토큰을 세느냐에 따라
 
 | 셈 방식 | 턴당 토큰 | 15턴 총합 | baseline 대비 절감 |
 | --- | --- | --- | --- |
 | Baseline 전문 탑재 | 10,231 | 153,465 | — |
-| search 응답 · 최소 표현(제목+스니펫) | 635 | 9,529 | 93.8% |
-| search 응답 · JSON 본문 (기본) | 2,978 | 44,672 | 70.9% |
-| search 응답 · JSON 본문 + 툴 스키마 매 턴 | 4,971 | 74,567 | 51.4% |
-| 2단계(search+get) · JSON 본문 | 5,679 | 85,178 | 44.5% |
-| 2단계 + 적재·스키마 1회 비용 포함 | 8,590 | 128,845 | 16.0% |
-| search HTTP 원문(SSE+JSON-RPC 봉투) | 3,400 | 50,995 | 66.8% |
+| search 응답 · 최소 표현(제목+스니펫) | 201 | 3,020 | 98.0% |
+| search 응답 · JSON 본문 (기본) | 340 | 5,104 | 96.7% |
+| search 응답 · JSON 본문 + 툴 스키마 매 턴 | 2,023 | 30,349 | 80.2% |
+| 2단계(search+get) · JSON 본문 | 989 | 14,839 | 90.3% |
+| 2단계 + 적재·스키마 1회 비용 포함 | 1,186 | 17,791 | 88.4% |
+| search HTTP 원문(SSE+JSON-RPC 봉투) | 1,199 | 17,985 | 88.3% |
 
 > 가장 보수적인 줄은 **‘2단계 + 적재·스키마 1회 비용 포함’** 입니다. 15턴 기준으로 이 값이 실제 체감 절감률에 가장 가깝습니다. 턴 수가 늘면 1회 비용이 희석되어 2단계 본문 절감률(위 표 5행)에 수렴합니다.
 
@@ -107,15 +108,15 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 
 | 항목 | 토큰 |
 | --- | --- |
-| 적재(`vault_commit` 18회) 응답 본문 | 41,674 |
+| 적재(`vault_commit` 18회) 응답 본문 | 1,269 |
 | ↳ 셀 본문만 (응답 메타데이터 제외) | 9,996 |
-| `tools/list` 스키마 | 1,993 |
-| **1회 설정 비용 합계** | **43,667** |
-| 턴당 절감 (search만) | 7,253 |
-| 턴당 절감 (2단계) | 4,552 |
-| **손익분기 턴 수 (2단계)** | **9.6** |
+| `tools/list` 스키마 | 1,683 |
+| **1회 설정 비용 합계** | **2,952** |
+| 턴당 절감 (search만) | 9,891 |
+| 턴당 절감 (2단계) | 9,242 |
+| **손익분기 턴 수 (2단계)** | **0.3** |
 
-적재 비용을 응답 본문 기준으로 세면 과대평가입니다(각 응답에 `input_gate`·`tag_audit`가 붙어 셀 본문의 약 4.2배). 셀 본문만 세는 낮은 쪽 수치도 함께 적었습니다. 응답 본문 기준으로도 2단계 손익분기는 **9.6턴**, 검색만 쓰면 6.0턴입니다.
+적재 비용을 응답 본문 기준으로 세면 과대평가입니다(각 응답에 `input_gate`·`tag_audit`가 붙어 셀 본문의 약 0.1배). 셀 본문만 세는 낮은 쪽 수치도 함께 적었습니다. 응답 본문 기준으로도 2단계 손익분기는 **0.3턴**, 검색만 쓰면 0.3턴입니다.
 
 
 ## 5. 품질 — 토큰만 줄고 엉뚱한 셀이 오면 의미가 없다
@@ -124,14 +125,16 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 | --- | --- |
 | Recall@10 (정답/허용 셀이 상위 10개에 포함) | **100.0%** |
 | Recall@5 | 100.0% |
-| Top-1 정답 | 100.0% |
-| 정답이 검색 스니펫(guidance)에 존재 | 66.7% |
-| 정답이 top-1 `get` 본문에 존재 | 100.0% |
+| Top-1 정답 | 86.7% |
+| 정답이 검색 스니펫(snippet)에 존재 | 60.0% |
+| 정답이 top-1 `get` 본문에 존재 | 86.7% |
 
 | 질의 유형 | n | Recall@10 | Top-1 | search 평균 토큰 | 2단계 평균 토큰 |
 | --- | --- | --- | --- | --- | --- |
-| keyword | 9 | 100.0% | 100.0% | 2,923 | 5,598 |
-| natural | 6 | 100.0% | 100.0% | 3,060 | 5,799 |
+| keyword | 9 | 100.0% | 77.8% | 328 | 901 |
+| natural | 6 | 100.0% | 100.0% | 359 | 1,122 |
+
+**회수는 했지만 1위가 아닌 질의 2건**: Q07(순위 2), Q11(순위 2). 1위를 그대로 hydrate하면 정답을 놓치므로, 2단계 정답률이 Recall@10보다 낮게 나옵니다.
 
 ### 침묵(off-corpus) 질의
 
@@ -139,54 +142,54 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 
 | ID | 질의 | 결과 수 | silent_mode | 본문 토큰 | 반환된 항목 |
 | --- | --- | --- | --- | --- | --- |
-| X1 | iOS 앱 푸시 알림 설정 | 2 | False | 1,462 | [Cell] [Nimbus] 인증·세션 규칙; [Cell] [Nimbus] GCP 비용 예산과 절감 규칙 |
-| X2 | 택배 물류 계약 단가 | 1 | False | 838 | [Cell] [Nimbus] 결제 게이트웨이 계약·심사 제약 (PortO |
+| X1 | iOS 앱 푸시 알림 설정 | 0 | True | 34 | — |
+| X2 | 택배 물류 계약 단가 | 1 | False | 198 | [Cell] [Nimbus] 결제 게이트웨이 계약·심사 제약 (PortO |
 
-0건이 돌아온 질의는 2건 중 0건이었습니다. 나머지는 코퍼스 밖 질의인데도 느슨하게 맞는 셀을 돌려줬습니다 — ‘무관하면 침묵한다’가 키워드 겹침이 조금이라도 있으면 성립하지 않는 경우가 있다는 관측입니다. 에이전트가 이 응답을 그대로 컨텍스트에 넣으면 무관한 셀 토큰을 지불하게 됩니다.
+0건이 돌아온 질의는 2건 중 1건이었습니다. 나머지는 코퍼스 밖 질의인데도 느슨하게 맞는 셀을 돌려줬습니다 — ‘무관하면 침묵한다’가 키워드 겹침이 조금이라도 있으면 성립하지 않는 경우가 있다는 관측입니다. 에이전트가 이 응답을 그대로 컨텍스트에 넣으면 무관한 셀 토큰을 지불하게 됩니다.
 
 ## 6. 지연시간과 limit 민감도
 
-고정 질의(`환불 멱등키`) 20회 반복: min 75.6 ms · **p50 81.9 ms** · p95 98.9 ms · max 108.5 ms · mean 84.2 ms
+고정 질의(`환불 멱등키`) 20회 반복: min 74.3 ms · **p50 84.7 ms** · p95 109.1 ms · max 183.2 ms · mean 91.6 ms
 
 `limit`을 바꾸면 토큰이 어떻게 변하는지(`배포 규칙`):
 
 | limit | 반환 항목 | 본문 토큰 | 최소 표현 토큰 | ms |
 | --- | --- | --- | --- | --- |
-| 3 | 3 | 2,117 | 450 | 78.5 |
-| 5 | 5 | 3,278 | 681 | 71.3 |
-| 10 | 8 | 5,110 | 1,079 | 81.3 |
-| 20 | 8 | 5,110 | 1,079 | 71.3 |
+| 3 | 3 | 494 | 239 | 70.3 |
+| 5 | 5 | 808 | 508 | 71.9 |
+| 10 | 6 | 970 | 630 | 81.3 |
+| 20 | 6 | 970 | 630 | 78.3 |
 
-질의 15건의 search 지연 분포: min 58.9 · p50 66.1 · p95 155.0 · max 155.0 ms
+질의 15건의 search 지연 분포: min 59.5 · p50 67.8 · p95 158.7 · max 158.7 ms
 
 ## 7. 적재 결과
 
 | # | 셀 ID | 응답 본문 토큰 | 셀 본문 토큰 | 마스킹 | 태그 이중언어 |
 | --- | --- | --- | --- | --- | --- |
-| 01 | `cell_fact_nimbusadr001_1796292568082_v1` | 2,411 | 679 | 0 | True |
-| 02 | `cell_fact_nimbusinc202_1796292568547_v1` | 2,326 | 587 | 0 | True |
-| 03 | `cell_fact_nimbusinc202_1796292569045_v1` | 2,315 | 547 | 0 | True |
-| 04 | `cell_fact_nimbus결제게이트웨_1796292569545_v1` | 2,459 | 691 | 0 | True |
-| 05 | `cell_fact_nimbus환불처리규칙_1796292570050_v1` | 2,366 | 606 | 0 | True |
-| 06 | `cell_fact_nimbus배포규칙re_1796292570546_v1` | 2,282 | 524 | 0 | True |
-| 07 | `cell_fact_nimbus운영환경지도_1796292571092_v1` | 2,337 | 575 | 0 | True |
-| 08 | `cell_fact_nimbus인증세션규칙_1796292571556_v1` | 2,247 | 497 | 0 | True |
-| 09 | `cell_fact_nimbus개인정보마스_1796292572061_v1` | 2,448 | 570 | 4 | True |
-| 10 | `cell_fact_nimbusapi호출제_1796292572562_v1` | 2,195 | 454 | 0 | True |
-| 11 | `cell_fact_nimbus테스트데이터_1796292573055_v1` | 2,231 | 486 | 0 | True |
-| 12 | `cell_fact_nimbus롤백런북ro_1796292573559_v1` | 2,254 | 496 | 0 | True |
-| 13 | `cell_fact_nimbus온콜에스컬레_1796292574066_v1` | 2,344 | 574 | 0 | True |
-| 14 | `cell_fact_nimbusgcp비용예_1796292574558_v1` | 2,264 | 527 | 0 | True |
-| 15 | `cell_fact_nimbusapi버전관_1796292575069_v1` | 2,138 | 403 | 0 | True |
-| 16 | `cell_fact_nimbus한국어검색색_1796292575565_v1` | 2,322 | 552 | 0 | True |
-| 17 | `cell_fact_nimbus벡터저장소선_1796292576070_v1` | 2,270 | 515 | 0 | True |
-| 18 | `cell_fact_nimbus202611_1796292576568_v1` | 2,465 | 713 | 0 | True |
+| 01 | `cell_fact_nimbusadr001_1797492201053_v1` | 64 | 679 | None | True |
+| 02 | `cell_fact_nimbusinc202_1797492201512_v1` | 64 | 587 | None | True |
+| 03 | `cell_fact_nimbusinc202_1797492202023_v1` | 64 | 547 | None | True |
+| 04 | `cell_fact_nimbus결제게이트웨_1797492203549_v1` | 69 | 691 | None | True |
+| 05 | `cell_fact_nimbus환불처리규칙_1797492204011_v1` | 72 | 606 | None | True |
+| 06 | `cell_fact_nimbus배포규칙re_1797492204507_v1` | 72 | 524 | None | True |
+| 07 | `cell_fact_nimbus운영환경지도_1797492205003_v1` | 86 | 575 | None | True |
+| 08 | `cell_fact_nimbus인증세션규칙_1797492205504_v1` | 71 | 497 | None | True |
+| 09 | `cell_fact_nimbus개인정보마스_1797492206003_v1` | 73 | 570 | 4 | True |
+| 10 | `cell_fact_nimbusapi호출제_1797492206509_v1` | 83 | 454 | None | True |
+| 11 | `cell_fact_nimbus테스트데이터_1797492207007_v1` | 67 | 486 | None | True |
+| 12 | `cell_fact_nimbus롤백런북ro_1797492207507_v1` | 71 | 496 | None | True |
+| 13 | `cell_fact_nimbus온콜에스컬레_1797492208020_v1` | 74 | 574 | None | True |
+| 14 | `cell_fact_nimbusgcp비용예_1797492208509_v1` | 68 | 527 | None | True |
+| 15 | `cell_fact_nimbusapi버전관_1797492209013_v1` | 67 | 403 | None | True |
+| 16 | `cell_fact_nimbus한국어검색색_1797492209514_v1` | 70 | 552 | None | True |
+| 17 | `cell_fact_nimbus벡터저장소선_1797492210017_v1` | 70 | 515 | None | True |
+| 18 | `cell_fact_nimbus202611_1797492210512_v1` | 64 | 713 | None | True |
 
 마스킹 발생 **4건 / 셀 1개** — PII 정책 문서에 들어 있던 더미 카드번호·주민번호·전화번호가 저장 시점에 마스킹된 결과입니다. 원문이 그대로 저장됐다면 이 수치는 0이었을 것입니다.
 
 ## 8. 테스트 셀 정리
 
-- 시작 인벤토리: **32건** · 종료: **32건**
+- 시작 인벤토리: **50건** · 종료: **50건**
 - 삭제 요청 18건, 성공 18건
 - 잔여 셀 없음 — 인벤토리가 시작 상태로 복구되었습니다.
 
@@ -203,9 +206,9 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 
 ## 10. 인용할 때 쓰면 좋은 문장
 
-- "18개 문서 10,231토큰을 매 턴 싣던 프로젝트 메모리를, CellMath 검색 응답 평균 2,978토큰으로 줄였습니다(70.9%↓). 본문까지 열어 정답을 확인하는 2단계 기준으로는 5,679토큰입니다(44.5%↓)."
-- "정답 셀 회수율은 15/15, top-1도 15/15였고, 정답이 검색 스니펫에 있는 경우는 10/15였습니다. 나머지는 본문을 한 번 더 열어야 합니다."
-- "최초 적재 41,674토큰(응답 기준)을 포함해도 2단계 기준 9.6턴이면 순이익입니다."
+- "18개 문서 10,231토큰을 매 턴 싣던 프로젝트 메모리를, CellMath 검색 응답 평균 340토큰으로 줄였습니다(96.7%↓). 본문까지 열어 정답을 확인하는 2단계 기준으로는 989토큰입니다(90.3%↓)."
+- "정답 셀 회수율은 15/15, top-1도 13/15였고, 정답이 검색 스니펫에 있는 경우는 9/15였습니다. 나머지는 본문을 한 번 더 열어야 합니다."
+- "최초 적재 1,269토큰(응답 기준)을 포함해도 2단계 기준 0.3턴이면 순이익입니다."
 - 인용 시 **코퍼스 크기(18문서·10,231토큰)** 와 **어떤 토큰을 셌는지(1단계/2단계, 스키마 포함 여부)** 를 함께 적지 않으면 비교 불가능한 숫자가 됩니다.
 
 ### English (README · X 게시용)
@@ -213,11 +216,11 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 ```text
 Can an agent carry a project's memory without carrying the whole project?
 
-On Dec 3, we stored 18 documents of a settlement-SaaS project (14,243 characters, 10,231 tokens in cl100k_base) as 18 cells on one live endpoint, then asked 15 representative questions through `vault_access(search)` — 9 keyword-style, 6 natural language, Korean and English mixed.
+On 2026-12-17, we stored 18 documents of a settlement-SaaS project (14,243 characters, 10,231 tokens in cl100k_base) as 18 cells on one live endpoint, then asked 15 representative questions through `vault_access(search)` — 9 keyword-style, 6 natural language, Korean and English mixed.
 
-The average search response was 2,978 tokens against a 10,231-token full-context baseline (70.9% fewer). The index is telegraphic, so answering an exact question also needs one `get`; that two-step average was 5,679 tokens (44.5% fewer). Recall@10 was 15/15, the correct cell ranked first 15/15, and the answer was already in the search snippet for 10 of 15.
+The average search response was 340 tokens against a 10,231-token full-context baseline (96.7% fewer). The index is telegraphic, so answering an exact question also needs one `get`; that two-step average was 989 tokens (90.3% fewer). Recall@10 was 15/15, the correct cell ranked first 13/15, and the answer was already in the search snippet for 9 of 15.
 
-Ingest is not free: 41,674 tokens for 18 commits (responses), plus 1,993 tokens of tool schema. With both included, the two-step workflow pays for itself after 9.6 turns. The worst single query cost 91% of full context, so savings depend on how many cells a question pulls. Two off-corpus questions still returned 1-2 loosely related cells rather than silence.
+Ingest is not free: 1,269 tokens for 18 commits (responses), plus 1,683 tokens of tool schema. With both included, the two-step workflow pays for itself after 0.3 turns. The worst single query cost 9% of full context, so savings depend on how many cells a question pulls. Of 2 off-corpus questions, 1 came back empty and the rest returned a loosely related cell rather than silence.
 
 One run, one endpoint, one hand-written corpus and 15-question set. Re-run it with your own key: `python3 run_token_benchmark.py`.
 ```
@@ -229,4 +232,3 @@ One run, one endpoint, one hand-written corpus and 15-question set. Re-run it wi
 - python: `3.12.16`
 - platform: `Linux-6.12.118-guest-1.2-x86_64-with-glibc2.41`
 - tokenizer: `tiktoken 0.14.0`
-
