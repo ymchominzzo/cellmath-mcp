@@ -153,7 +153,7 @@ natural language, Korean and English mixed.
 | 1-step — `vault_access(action="search")` | avg **340 tokens/turn** · **96.7% fewer** · answer already in the search snippet for **9/15** |
 | 2-step — `search` + `get` on the top hit | avg **989 tokens/turn** · **90.3% fewer** · answer in the body **13/15** |
 | Ingest + tool schema, amortised over 15 turns | **88.4% net savings** two-step · **94.8%** search-only |
-| Break-even on the one-time setup (2,952 tokens) | **0.3 turns** two-step · **0.3 turns** search-only |
+| Break-even on the one-time setup | **1.3 turns** two-step counting the cell bodies sent plus the schema (11,679 tokens) · **0.3 turns** on responses alone (2,952) |
 | Top-1 recall | **13/15 (86.7%)** — Recall@10 and Recall@5 are both 15/15 |
 | `search` latency | **p50 84.7 ms**, p95 109.1 ms (n = 20, fixed query) |
 | Test cells left behind | none — vault inventory back to 50 |
@@ -167,10 +167,10 @@ either representation. The 1-step row counts the search response alone; the 2-st
 ### Conditions that belong with those numbers
 
 - **`vault_commit` is not free.** Its response averages ≈71 tokens per commit — 1,269 tokens for
-the 18 commits — before the 1,683-token tool schema. Cell bodies alone are 9,996 tokens, so the write
-acknowledgement is now a single line (`vault_commit(<verdict>): id=… status=… persisted=… …`). The
-88.4% figure counts the response basis, so it is the conservative reading: a lower ingest cost would
-raise the net saving.
+the 18 commits — before the 1,683-token tool schema, but the 18 cell bodies you send are 9,996 tokens,
+so a write costs far more on the request side than the acknowledgement suggests. The 88.4% figure and
+the 0.3-turn break-even count the responses; counting the documents actually sent (9,996 + 1,683) the
+break-even is **1.3 turns** and the 15-turn net saving is lower still. Both bases are in the report.
 - **Per-query variance is large.** Search responses ranged **184–707 tokens** over the 15 queries.
   The worst single turn cost 9% of full context in the two-step form, so the saving depends on how
   many cells a question pulls — `96.7%` is an average, not a floor.

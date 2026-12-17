@@ -139,7 +139,7 @@ every figure below can be re-run with your own key. Endpoint `https://cellmath.a
 | Masking on delivery | 0 raw values on `get` and `search`; `commit` and `graph` not checked (no cell body returned) |
 | Tool surface cost | **1,683 tokens** compact / **2,118** pretty-printed (`tools/list`, `cl100k_base`) |
 | Token saving, whole corpus as baseline (10,231-token corpus, 15 questions, 50-cell vault) | **96.7%** search-only · **90.3%** `search` + `get` per turn |
-| Cost including ingest, over 15 turns | **88.4%** net; break-even at **0.3 turns** (two-step) / **0.3** (search-only) |
+| Cost including ingest, over 15 turns | **88.4%** net (response basis); break-even **0.3 turns** on responses / **1.3 turns** counting the cell bodies sent (two-step) |
 | Top-1 recall | **13/15** (Recall@10 and Recall@5 are 15/15) |
 | `search` latency | p50 84.7 ms, p95 109.1 ms (n = 20, fixed query) |
 | Regression suite | 10/10 as expected — 7/7 allowed, 3/3 blocked |

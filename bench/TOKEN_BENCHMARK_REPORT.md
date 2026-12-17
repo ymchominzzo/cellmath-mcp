@@ -20,7 +20,7 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 | CellMath 2단계 (`search`+`get` top-1) | 평균 **989 토큰/턴** · 총 14,839 · **절감 90.3%** |
 | 툴 스키마 포함 (턴당 가산) | +1,683 토큰 → search 기준 **80.2%** 유지 |
 | 최초 적재 비용 | `vault_commit` 18회 **1,269 토큰** + 스키마 1,683 = **2,952 토큰** |
-| 손익분기 | 2단계 기준 **0.3턴** 만에 적재 비용 회수 |
+| 손익분기 | 2단계 기준 **0.3턴**(응답 본문) / **1.3턴**(셀 본문+스키마) 만에 적재 비용 회수 |
 | 정답 셀 회수율 (Recall@10) | **100.0%** (15/15) · Recall@5 100.0% · Top-1 정답 86.7% |
 | 정답이 인덱스 스니펫에 있음 | 60.0% (나머지는 `get` 필요) |
 | 정답이 top-1 본문에 있음 (2단계 후) | **86.7%** |
@@ -36,7 +36,7 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 - **툴 스키마 1,683토큰은 한 번만 지불**하면 되지만, 턴 수가 적으면 무시할 수 없습니다. 아래 손익분기 표를 함께 보세요.
 - **`structuredContent`를 읽는 클라이언트는 다르게 낸다.** 같은 응답의 `structuredContent`(JSON)는 평균 875토큰/턴으로 본문(340)의 약 2.6배입니다. 둘 중 하나만 컨텍스트에 넣으므로 실제 비용은 클라이언트가 어느 쪽을 읽느냐로 갈립니다(둘 다 넣으면 wire, 평균 1,199토큰/턴).
 - **질의별 편차가 큽니다.** search 본문이 가장 작은 질의는 Q12 184토큰, 가장 큰 질의는 Q11 707토큰입니다. 검색이 관련 셀을 많이 물어올수록 응답이 커지므로, '평균 96.7% 절감'은 평균입니다. 최악의 한 턴은 search만으로 baseline의 7%, 2단계로는 9%입니다 — 가장 무거운 질의에서도 전문 탑재를 넘지 않습니다.
-- **최초 적재 1,269토큰**(응답 본문 기준, 셀 본문만 세면 9,996토큰)은 baseline에는 없는 비용입니다. 18개 문서를 한 번 넣는 비용이고, 2단계 기준 **0.3턴** 이후부터 순이익입니다.
+- **최초 적재 1,269토큰**(응답 본문 기준, 셀 본문까지 세면 9,996토큰)은 baseline에는 없는 비용입니다. 18개 문서를 한 번 넣는 비용이고, 2단계 기준 응답 본문으로는 **0.3턴**, 셀 본문+스키마까지 세는 보수적 기준으로는 **1.3턴** 이후부터 순이익입니다.
 
 ## 1. 코퍼스 (baseline이 매 턴 싣는 전문)
 
@@ -112,11 +112,13 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 | ↳ 셀 본문만 (응답 메타데이터 제외) | 9,996 |
 | `tools/list` 스키마 | 1,683 |
 | **1회 설정 비용 합계** | **2,952** |
+| ↳ 셀 본문까지 세는 보수적 합계 (셀 본문 + 스키마) | 11,679 |
 | 턴당 절감 (search만) | 9,891 |
 | 턴당 절감 (2단계) | 9,242 |
 | **손익분기 턴 수 (2단계)** | **0.3** |
+| **손익분기 턴 수 (2단계, 보수적 기준)** | **1.3** |
 
-적재 비용을 응답 본문 기준으로 세면 과대평가입니다(각 응답에 `input_gate`·`tag_audit`가 붙어 셀 본문의 약 0.1배). 셀 본문만 세는 낮은 쪽 수치도 함께 적었습니다. 응답 본문 기준으로도 2단계 손익분기는 **0.3턴**, 검색만 쓰면 0.3턴입니다.
+적재 응답 본문(1,269토큰)은 셀 본문(9,996토큰)의 0.13배밖에 안 되므로, 응답 본문 기준 손익분기 **0.3턴**은 실제로 지불하는 양을 낮게 잡은 값입니다. 볼트에 보내는 셀 본문과 스키마까지 세는 보수적 기준(11,679토큰)으로는 **1.3턴**이며, 검색만 쓸 때는 응답 기준 0.3턴입니다.
 
 
 ## 5. 품질 — 토큰만 줄고 엉뚱한 셀이 오면 의미가 없다
@@ -208,7 +210,7 @@ python3 run_token_benchmark.py --dry-run   # 서버 호출 없이 코퍼스 토�
 
 - "18개 문서 10,231토큰을 매 턴 싣던 프로젝트 메모리를, CellMath 검색 응답 평균 340토큰으로 줄였습니다(96.7%↓). 본문까지 열어 정답을 확인하는 2단계 기준으로는 989토큰입니다(90.3%↓)."
 - "정답 셀 회수율은 15/15, top-1도 13/15였고, 정답이 검색 스니펫에 있는 경우는 9/15였습니다. 나머지는 본문을 한 번 더 열어야 합니다."
-- "최초 적재 1,269토큰(응답 기준)을 포함해도 2단계 기준 0.3턴이면 순이익입니다."
+- "최초 적재 1,269토큰(응답 기준)을 포함해도 2단계 기준 0.3턴이면 순이익입니다. 볼트로 보낸 셀 본문과 스키마까지 세는 보수적 기준으로도 1.3턴입니다."
 - 인용 시 **코퍼스 크기(18문서·10,231토큰)** 와 **어떤 토큰을 셌는지(1단계/2단계, 스키마 포함 여부)** 를 함께 적지 않으면 비교 불가능한 숫자가 됩니다.
 
 ### English (README · X 게시용)
@@ -220,7 +222,7 @@ On 2026-12-17, we stored 18 documents of a settlement-SaaS project (14,243 chara
 
 The average search response was 340 tokens against a 10,231-token full-context baseline (96.7% fewer). The index is telegraphic, so answering an exact question also needs one `get`; that two-step average was 989 tokens (90.3% fewer). Recall@10 was 15/15, the correct cell ranked first 13/15, and the answer was already in the search snippet for 9 of 15.
 
-Ingest is not free: 1,269 tokens for 18 commits (responses), plus 1,683 tokens of tool schema. With both included, the two-step workflow pays for itself after 0.3 turns. The worst single query cost 9% of full context, so savings depend on how many cells a question pulls. Of 2 off-corpus questions, 1 came back empty and the rest returned a loosely related cell rather than silence.
+Ingest is not free: 1,269 tokens for 18 commits (responses), plus 1,683 tokens of tool schema. With both included, the two-step workflow pays for itself after 0.3 turns (1.3 turns if the cell bodies sent on ingest are counted as well). The worst single query cost 9% of full context, so savings depend on how many cells a question pulls. Of 2 off-corpus questions, 1 came back empty and the rest returned a loosely related cell rather than silence.
 
 One run, one endpoint, one hand-written corpus and 15-question set. Re-run it with your own key: `python3 run_token_benchmark.py`.
 ```

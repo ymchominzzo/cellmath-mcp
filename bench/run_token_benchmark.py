@@ -596,6 +596,12 @@ def build_report(r: dict) -> str:
     m = r["meta"]
     a = r["aggregate"]
     q = r["queries"]
+    be = a["break_even"]
+    # break-even counting the cell bodies actually sent on ingest, not just the responses
+    cons_turns = (
+        (be["ingest_content_only_tokens"] + be["schema_tokens"]) / be["saving_per_turn_two_step"]
+        if be.get("saving_per_turn_two_step") else None
+    )
     L: list[str] = []
     w = L.append
 
@@ -623,8 +629,8 @@ def build_report(r: dict) -> str:
     w(f"| CellMath 2단계 (`search`+`get` top-1) | 평균 **{a['modes']['two_step_body']['per_turn']:,.0f} 토큰/턴** · 총 {a['modes']['two_step_body']['total']:,} · **절감 {pct(a['modes']['two_step_body']['saving_vs_baseline'])}** |")
     w(f"| 툴 스키마 포함 (턴당 가산) | +{r['schema']['tokens_compact']:,} 토큰 → search 기준 **{pct(a['modes']['search_body']['saving_with_schema_per_turn'])}** 유지 |")
     w(f"| 최초 적재 비용 | `vault_commit` {a['ingest']['cells']}회 **{a['break_even']['ingest_tokens']:,} 토큰** + 스키마 {r['schema']['tokens_compact']:,} = **{a['break_even']['setup_tokens']:,} 토큰** |")
-    if a["break_even"]["turns_two_step"]:
-        w(f"| 손익분기 | 2단계 기준 **{a['break_even']['turns_two_step']:.1f}턴** 만에 적재 비용 회수 |")
+    if a['break_even']['turns_two_step']:
+        w(f"| 손익분기 | 2단계 기준 **{a['break_even']['turns_two_step']:.1f}턴**(응답 본문) / **{cons_turns:.1f}턴**(셀 본문+스키마) 만에 적재 비용 회수 |")
     w(f"| 정답 셀 회수율 (Recall@10) | **{pct(a['quality']['recall_at_10'])}** ({sum(1 for x in q if x['recall_at_10'])}/{len(q)}) · Recall@5 {pct(a['quality']['recall_at_5'])} · Top-1 정답 {pct(a['quality']['top1_correct'])} |")
     w(f"| 정답이 인덱스 스니펫에 있음 | {pct(a['quality']['fact_in_search_guidance'])} (나머지는 `get` 필요) |")
     w(f"| 정답이 top-1 본문에 있음 (2단계 후) | **{pct(a['quality']['fact_in_top1_hydrated'])}** |")
@@ -653,7 +659,8 @@ def build_report(r: dict) -> str:
     worst_two = (qmax['two_step']['tokens_body'] or 0) / a['baseline_per_turn'] * 100
     w(f"- **질의별 편차가 큽니다.** search 본문이 가장 작은 질의는 {qmin['id']} {qmin['search']['body_tokens']:,}토큰, 가장 큰 질의는 {qmax['id']} {qmax['search']['body_tokens']:,}토큰입니다. 검색이 관련 셀을 많이 물어올수록 응답이 커지므로, '평균 {pct(a['modes']['search_body']['saving_vs_baseline'])} 절감'은 평균입니다. 최악의 한 턴은 search만으로 baseline의 {worst_search:.0f}%, 2단계로는 {worst_two:.0f}%입니다"
       + (" — 셀이 많이 걸리는 질의에서는 전문 탑재와 차이가 거의 없어집니다." if worst_two >= 60 else " — 가장 무거운 질의에서도 전문 탑재를 넘지 않습니다."))
-    w(f"- **최초 적재 {a['break_even']['ingest_tokens']:,}토큰**(응답 본문 기준, 셀 본문만 세면 {a['break_even']['ingest_content_only_tokens']:,}토큰)은 baseline에는 없는 비용입니다. 18개 문서를 한 번 넣는 비용이고, 2단계 기준 **{a['break_even']['turns_two_step']:.1f}턴** 이후부터 순이익입니다." if a["break_even"]["turns_two_step"] else "")
+    if a["break_even"]["turns_two_step"]:
+        w(f"- **최초 적재 {a['break_even']['ingest_tokens']:,}토큰**(응답 본문 기준, 셀 본문까지 세면 {a['break_even']['ingest_content_only_tokens']:,}토큰)은 baseline에는 없는 비용입니다. 18개 문서를 한 번 넣는 비용이고, 2단계 기준 응답 본문으로는 **{a['break_even']['turns_two_step']:.1f}턴**, 셀 본문+스키마까지 세는 보수적 기준으로는 **{cons_turns:.1f}턴** 이후부터 순이익입니다.")
     w("")
 
     # corpus table
@@ -719,14 +726,24 @@ def build_report(r: dict) -> str:
     w(f"| ↳ 셀 본문만 (응답 메타데이터 제외) | {be['ingest_content_only_tokens']:,} |")
     w(f"| `tools/list` 스키마 | {be['schema_tokens']:,} |")
     w(f"| **1회 설정 비용 합계** | **{be['setup_tokens']:,}** |")
+    w(f"| ↳ 셀 본문까지 세는 보수적 합계 (셀 본문 + 스키마) | {be['ingest_content_only_tokens'] + be['schema_tokens']:,} |")
     w(f"| 턴당 절감 (search만) | {be['saving_per_turn_search_only']:,.0f} |")
     w(f"| 턴당 절감 (2단계) | {be['saving_per_turn_two_step']:,.0f} |")
     w(f"| **손익분기 턴 수 (2단계)** | **{be['turns_two_step']:.1f}** |" if be['turns_two_step'] else "| 손익분기 턴 수 (2단계) | — |")
+    if be.get("turns_two_step") and be.get("saving_per_turn_two_step"):
+        w(f"| **손익분기 턴 수 (2단계, 보수적 기준)** | **{(be['ingest_content_only_tokens'] + be['schema_tokens']) / be['saving_per_turn_two_step']:.1f}** |")
     w("")
     if be.get("turns_two_step"):
-        w(f"적재 비용을 응답 본문 기준으로 세면 과대평가입니다(각 응답에 `input_gate`·`tag_audit`가 붙어 셀 본문의 약 "
-          f"{be['ingest_tokens'] / max(1, be['ingest_content_only_tokens']):.1f}배). 셀 본문만 세는 낮은 쪽 수치도 함께 적었습니다. "
-          f"응답 본문 기준으로도 2단계 손익분기는 **{be['turns_two_step']:.1f}턴**, 검색만 쓰면 {be['turns_search_only']:.1f}턴입니다.")
+        ratio = be['ingest_tokens'] / max(1, be['ingest_content_only_tokens'])
+        if ratio < 1:
+            w(f"적재 응답 본문({be['ingest_tokens']:,}토큰)은 셀 본문({be['ingest_content_only_tokens']:,}토큰)의 {ratio:.2f}배밖에 안 되므로, "
+              f"응답 본문 기준 손익분기 **{be['turns_two_step']:.1f}턴**은 실제로 지불하는 양을 낮게 잡은 값입니다. "
+              f"볼트에 보내는 셀 본문과 스키마까지 세는 보수적 기준({be['ingest_content_only_tokens'] + be['schema_tokens']:,}토큰)으로는 "
+              f"**{cons_turns:.1f}턴**이며, 검색만 쓸 때는 응답 기준 {be['turns_search_only']:.1f}턴입니다.")
+        else:
+            w(f"적재 비용을 응답 본문 기준으로 세면 과대평가입니다(각 응답에 `input_gate`·`tag_audit`가 붙어 셀 본문의 약 "
+              f"{ratio:.1f}배). 셀 본문만 세는 낮은 쪽 수치도 함께 적었습니다. "
+              f"응답 본문 기준으로도 2단계 손익분기는 **{be['turns_two_step']:.1f}턴**, 검색만 쓰면 {be['turns_search_only']:.1f}턴입니다.")
         w("")
     w("")
 
@@ -841,7 +858,7 @@ def build_report(r: dict) -> str:
     w("")
     w(f"- \"18개 문서 {a['baseline_per_turn']:,}토큰을 매 턴 싣던 프로젝트 메모리를, CellMath 검색 응답 평균 {a['modes']['search_body']['per_turn']:,.0f}토큰으로 줄였습니다({pct(a['modes']['search_body']['saving_vs_baseline'])}↓). 본문까지 열어 정답을 확인하는 2단계 기준으로는 {a['modes']['two_step_body']['per_turn']:,.0f}토큰입니다({pct(a['modes']['two_step_body']['saving_vs_baseline'])}↓).\"")
     w(f"- \"정답 셀 회수율은 {sum(1 for x in q if x['recall_at_10'])}/{len(q)}, top-1도 {sum(1 for x in q if x['top1_correct'])}/{len(q)}였고, 정답이 검색 스니펫에 있는 경우는 {sum(1 for x in q if x['fact_in_target_guidance'])}/{len(q)}였습니다. 나머지는 본문을 한 번 더 열어야 합니다.\"")
-    w(f"- \"최초 적재 {a['break_even']['ingest_tokens']:,}토큰(응답 기준)을 포함해도 2단계 기준 {a['break_even']['turns_two_step']:.1f}턴이면 순이익입니다.\"")
+    w(f"- \"최초 적재 {a['break_even']['ingest_tokens']:,}토큰(응답 기준)을 포함해도 2단계 기준 {a['break_even']['turns_two_step']:.1f}턴이면 순이익입니다. 볼트로 보낸 셀 본문과 스키마까지 세는 보수적 기준으로도 {cons_turns:.1f}턴입니다.\"")
     w("- 인용 시 **코퍼스 크기(18문서·10,231토큰)** 와 **어떤 토큰을 셌는지(1단계/2단계, 스키마 포함 여부)** 를 함께 적지 않으면 비교 불가능한 숫자가 됩니다.")
     w("")
     w("### English (README · X 게시용)")
@@ -853,7 +870,7 @@ def build_report(r: dict) -> str:
     w("")
     w(f"The average search response was {a['modes']['search_body']['per_turn']:,.0f} tokens against a {a['baseline_per_turn']:,}-token full-context baseline ({pct(a['modes']['search_body']['saving_vs_baseline'])} fewer). The index is telegraphic, so answering an exact question also needs one `get`; that two-step average was {a['modes']['two_step_body']['per_turn']:,.0f} tokens ({pct(a['modes']['two_step_body']['saving_vs_baseline'])} fewer). Recall@10 was {sum(1 for x in q if x['recall_at_10'])}/15, the correct cell ranked first {sum(1 for x in q if x['top1_correct'])}/15, and the answer was already in the search snippet for {sum(1 for x in q if x['fact_in_target_guidance'])} of 15.")
     w("")
-    w(f"Ingest is not free: {a['break_even']['ingest_tokens']:,} tokens for 18 commits (responses), plus {r['schema']['tokens_compact']:,} tokens of tool schema. With both included, the two-step workflow pays for itself after {a['break_even']['turns_two_step']:.1f} turns. The worst single query cost {'%.0f' % ((qmax['two_step']['tokens_body'] or 0) / a['baseline_per_turn'] * 100)}% of full context, so savings depend on how many cells a question pulls."
+    w(f"Ingest is not free: {a['break_even']['ingest_tokens']:,} tokens for 18 commits (responses), plus {r['schema']['tokens_compact']:,} tokens of tool schema. With both included, the two-step workflow pays for itself after {a['break_even']['turns_two_step']:.1f} turns ({cons_turns:.1f} turns if the cell bodies sent on ingest are counted as well). The worst single query cost {'%.0f' % ((qmax['two_step']['tokens_body'] or 0) / a['baseline_per_turn'] * 100)}% of full context, so savings depend on how many cells a question pulls."
       + (f" Of {len(r.get('abstain') or [])} off-corpus questions, "
          f"{sum(1 for x in (r.get('abstain') or []) if not (x.get('total') or 0))} came back empty and the rest returned a loosely related cell rather than silence."
          if r.get("abstain") else ""))

@@ -218,7 +218,7 @@ twin in `result.structuredContent`, counted separately in the report.
 | 1-step — `vault_access(action="search")` | avg **340 tokens/turn** · **96.7% fewer** · answer already in the search snippet for **9/15** |
 | 2-step — `search` + `get` on the top hit | avg **989 tokens/turn** · **90.3% fewer** · answer in the body **13/15** |
 | Ingest + tool schema, amortised over 15 turns | **88.4% net savings** two-step · **94.8%** search-only |
-| Break-even on the one-time setup (2,952 tokens) | **0.3 turns** two-step · **0.3 turns** search-only |
+| Break-even on the one-time setup | **1.3 turns** two-step once the documents actually sent on ingest are counted (9,996 + 1,683 tokens) · **0.3 turns** on the response acknowledgements alone (2,952) |
 | Top-1 recall | **13/15 (86.7%)** — Recall@10 and Recall@5 are both 15/15 |
 | `search` latency | **p50 84.7 ms**, p95 109.1 ms (n = 20, fixed query) |
 | Test cells left behind | none — vault inventory back to 50 |
@@ -228,7 +228,8 @@ twin in `result.structuredContent`, counted separately in the report.
 pays, and top-1 is right 13 times out of 15 (both misses rank 2nd, so `get` on the top hit misses
 them). `vault_commit` is not free either: its response averages ≈71 tokens per commit (1,269 tokens
 for 18 commits) before the 1,683-token schema, which is why the 15-turn, cost-included figure is
-**88.4%** and the break-even is **0.3 turns**. Per-query variance is wide — search responses ranged
+**88.4%** and the break-even is **0.3 turns** on those responses — **1.3 turns** once the documents
+actually sent on ingest are counted. Per-query variance is wide — search responses ranged
 **184–707 tokens** — and the worst single turn cost 9% of full context. Of two questions with no
 matching document in the corpus, one came back empty and the other returned a loosely related cell.
 It is one endpoint, one run, a hand-written corpus and question set with labels we assigned in
@@ -240,8 +241,8 @@ commit — paid once per document and never again. `search` and `get` are bounde
 carries the cells `limit` returns, not the size of what the vault holds, so a question does not cost
 more merely because the vault grew. The result is therefore a curve, not a single number. From a
 cold start, in a short or write-heavy session, that one-time ingest is a large share of what you
-spend — the **88.4%** over 15 turns above already includes it, and the break-even is **0.3 turns**
-two-step (**0.3 turns** search-only).
+spend — the **88.4%** over 15 turns above includes it on the response basis, and the break-even is
+**0.3 turns** there (**1.3 turns** counting the documents sent, two-step).
 Across a longer-running project that ingest is paid once and then reused, retrieval-only turns
 dominate what the session costs, and the gap over replaying full context widens turn by turn —
 **90.3%–96.7%** per retrieval turn at the 10,231-token corpus measured here. The direction is
