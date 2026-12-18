@@ -1,0 +1,26 @@
+# ClawHub skill bundle — publish only the skill-facing files.
+#
+# bench/ stays in this repository so the published benchmark numbers can be
+# reproduced, but its fixtures deliberately contain attack strings (e.g.
+# /etc/passwd, curl ... | bash, chmod -R 777 /, DELETE FROM users, dummy
+# sk_live_ keys) as labelled inputs for the safety-gate tests. Bundling them in
+# the skill makes static analyzers flag the skill itself, so they are excluded
+# from the ClawHub package and remain available on GitHub.
+
+# Test fixtures and benchmark results (not part of the skill package)
+/bench/
+*.py
+__pycache__/
+*.pyc
+
+# Repository-level client/plugin manifests (not skill configuration)
+/mcp.json
+
+# Duplicate skill copy for `hermes skills tap` / repo skill loaders;
+# the ClawHub package uses the root SKILL.md only
+/skills/
+
+# Local noise
+node_modules/
+.env
+.env.*

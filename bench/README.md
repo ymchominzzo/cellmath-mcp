@@ -1,5 +1,11 @@
 # CellMath benchmark
 
+> **Kept out of the ClawHub skill bundle.** These scripts and their results stay here so every
+> number can be reproduced, but the fixtures deliberately contain attack strings (`/etc/passwd`,
+> `curl … | bash`, `chmod -R 777 /`, `DELETE FROM users`, dummy `sk_live_…` values) as labelled
+> inputs for the safety gate. The repository's `.clawhubignore` excludes `bench/` from the published
+> skill so static analyzers do not flag those test fixtures as the skill's own behaviour.
+
 Two benchmarks, both reproducible against a live endpoint: **safety, masking and tool surface**
 (`run_benchmark.py`) and **token savings and recall** (`run_token_benchmark.py`). They measure
 different things and their numbers are kept apart — do not mix a latency or token figure from one

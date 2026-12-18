@@ -125,7 +125,7 @@ tag="assignee:<self>")` for `status:todo`; claim with `vault_commit(action="upda
 
 ## Measured results
 
-Two scripts in [`bench/`](../../bench/README.md) measure a live endpoint and write their own reports, so
+Two scripts in [`bench/`](https://github.com/ymchominzzo/cellmath-mcp/blob/main/bench/README.md) measure a live endpoint and write their own reports, so
 every figure below can be re-run with your own key. Endpoint `https://cellmath.ai.studio/api/mcp`
 (Cloud Run, `us-west1`), called from Seoul, 2026-12-17.
 
@@ -181,6 +181,7 @@ assumed by design.
 ## Links
 
 - [`README.md`](../../README.md) — overview, live block examples, client setup, troubleshooting
-- [`bench/BENCHMARK_REPORT.md`](../../bench/BENCHMARK_REPORT.md) — gate, latency and masking details, plus what the script measured vs. only assumes
-- [`bench/TOKEN_BENCHMARK_REPORT.md`](../../bench/TOKEN_BENCHMARK_REPORT.md) — per-query token table, break-even arithmetic, methodology and limits
+- [`bench/BENCHMARK_REPORT.md`](https://github.com/ymchominzzo/cellmath-mcp/blob/main/bench/BENCHMARK_REPORT.md) — gate, latency and masking details, plus what the script measured vs. only assumes
+- [`bench/TOKEN_BENCHMARK_REPORT.md`](https://github.com/ymchominzzo/cellmath-mcp/blob/main/bench/TOKEN_BENCHMARK_REPORT.md) — per-query token table, break-even arithmetic, methodology and limits
+  (the benchmark suite is kept in the GitHub repository, outside the ClawHub skill bundle)
 - [`llms.txt`](../../llms.txt) — compact machine index
